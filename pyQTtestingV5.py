@@ -26,7 +26,7 @@ import pyqtgraph.ptime as ptime
 cwd = os.getcwd()
 print("Current working directory is", cwd)
 
-
+print("THis is a new change I made can you see it")
 
 
 # Image View class
