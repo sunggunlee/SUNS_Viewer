@@ -1,0 +1,733 @@
+from PyQt5.QtWidgets import *
+from PyQt5.QtCore import Qt, pyqtSignal, QT_VERSION_STR
+
+# importing system
+import sys
+sys.path.append('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS')
+#from suns.PreProcessing.preprocessing_functions import preprocess_video
+#from demo.train_1_test_3.demo_train_CNN_params_1to3 import *
+import demo
+import os.path
+
+# importing numpy as np
+import numpy as np
+import h5py
+import mat73
+from scipy.ndimage.morphology import binary_erosion
+import scipy.io
+import cv2
+import settings 
+
+# importing pyqtgraph as pg
+import pyqtgraph as pg
+from PyQt5.QtGui import *
+from PyQt5.QtCore import *
+import pyqtgraph.ptime as ptime
+cwd = os.getcwd()
+print("Current working directory is", cwd)
+
+
+
+
+# Image View class
+class ImageView(pg.ImageView):
+ 
+    # constructor which inherit original
+    # ImageView
+    def __init__(self, *args, **kwargs):
+        pg.ImageView.__init__(self, *args, **kwargs)
+
+
+class Main(QMainWindow):
+    frameChanged = pyqtSignal([], [int])
+
+    def __init__(self):
+        super().__init__()  #initializes everything that the Qwidget object
+                                #initializes before adding your own initialization 
+        
+        #General Information 
+        # setting title
+        self.setWindowTitle("SUNS GUI")
+ 
+        # setting geometry,moves the initial pop-up around x,y,width height?
+
+        #self.setGeometry(100, 100, 1700, 600)       
+        self.setGeometry(500, 500, 1700, 600)       
+
+#%% Widgets
+        # creating a widget object
+        widget = QWidget()
+        
+        # creating a label
+        Menulabel = QLabel("Side Menu")
+        
+
+        #Raw Video Label
+        self.rawVidLabel = QLabel("Raw Video")
+        self.preVidLabel = QLabel("Pre-Processed Video")
+        #Play/Pause Button
+        self.playButton = QPushButton()
+        self.playButton.setEnabled(True)
+        self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPause))
+        self.playButton.clicked.connect(self.play)
+
+
+        #Play/Pause Button
+        self.preProcess = QPushButton('Pre-Process Video')
+        self.preProcess.setEnabled(True)
+        self.preProcess.clicked.connect(self.pre_process)
+
+        self.cellSeg = QPushButton('Cell Segmentation')
+        self.cellSeg.setEnabled(True)
+        self.cellSeg.clicked.connect(self.open_new_dialog)
+        #self.cellSeg.clicked.connect(self.test)
+
+
+        """
+        self.preProcessQ = QMessageBox()
+        self.preProcessQ.setWindowTitle("Pre-Process Video")
+        self.preProcessQ.setText("Enter the video to be Pre-Processed")
+        """
+
+        #Frame Label
+        self.currentFrameLabel = QLabel()
+
+
+        #Check Box for GT Masks
+        self.checkbox = QCheckBox("GT Masks All-On")
+        self.checkbox.setTristate(False)
+        self.checkbox.stateChanged.connect(self.GTallon)
+
+        self.checkbox_temp = QCheckBox("GT Masks Temp-On")
+        self.checkbox_temp.setTristate(False)
+        self.checkbox_temp.stateChanged.connect(self.GTtempon)
+
+
+        self.SNRminmax = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        self.SNRminmax.setMaximumWidth(240)
+        self.SNRminmax.returnPressed.connect(self.setSNR)
+
+        #self.SNRmax.returnPressed.connect(self.setSNRmax)
+
+
+        #Slider and arrow buttons for frame traversal
+        self.frameSlider = QSlider(Qt.Horizontal)
+        
+        #self.frameSlider.setMinimumWidth(1000)
+
+        self.prevFrameButton = QPushButton("<")
+        self.prevFrameButton.setMaximumWidth(100)
+        self.nextFrameButton = QPushButton(">")
+        self.nextFrameButton.setMaximumWidth(100)
+
+        self.prevFrameButton.clicked.connect(self.prevFrame)
+        self.nextFrameButton.clicked.connect(self.nextFrame)
+        self.frameSlider.valueChanged.connect(self.showFrame)
+        self.frameSlider.setTickPosition(QSlider.TicksBelow)
+        self.frameSlider.setTickInterval(100)
+        
+
+
+
+
+        # setting configuration options
+        pg.setConfigOptions(antialias = True)
+
+       
+        #self.load_data()
+        """
+        hf_in = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/SUNS_paper_reproduction-main/SUNS_paper_reproduction-main/demo/data/YST_part11.h5', 'r')
+        keys1 = list(hf_in.keys())
+        data = np.array(hf_in[keys1[0]][:]) 
+        self.data = data
+        print("First Window:", self.data.shape)
+        """
+        """
+        #hf_in2 = h5py.File('C:/Users/sungg/Downloads/YST_part11.h5', 'r')
+        hf_in2 = h5py.File('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/data/noSF 1to3/network_input/YST_part11.h5', 'r')
+        keys2 = list(hf_in2.keys())
+        data2 = np.array(hf_in2[keys2[0]][:]) 
+        self.data2 = data2
+        print("Second Window:", self.data2.shape)
+        """
+        
+        
+        # creating a graphics layout widget
+        win = pg.GraphicsLayoutWidget()
+        win2 = pg.GraphicsLayoutWidget()
+        
+        # adding view box object to graphic window
+        self.view = win.addViewBox()
+        self.view2 = win2.addViewBox()
+
+        self.view.setBackgroundColor('w')
+        self.view2.setBackgroundColor('w')
+
+        ##lock the aspect ratio so pixels are always square
+        self.view.setAspectLocked(True)
+        self.view2.setAspectLocked(True)
+ 
+        # Create image item
+        self.img = pg.ImageItem(border='w')
+        self.img2 = pg.ImageItem(border = 'w')
+        self.img3 = pg.ImageItem(border='w')
+        self.img4 = pg.ImageItem(border ='w')
+
+        #self.img3.setCompositionMode(QPainter.CompositionMode.CompositionMode_Overlay)
+        #self.img3.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
+        #self.img3.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+
+        self.img4.setColorMap('magma')
+        print(self.img3.getColorMap())
+        # adding image item to the view box
+        self.view.addItem(self.img)
+        self.view2.addItem(self.img2)
+        self.view.addItem(self.img3)
+        self.view.addItem(self.img4)
+       
+ 
+        # Set initial view bounds
+        #view.setRange(QRect(QPoint(0, 0), QSize(data.shape[1], data.shape[2])))
+        #view2.setRange(QRect(QPoint(0, 0), QSize(data2.shape[1], data2.shape[2])))
+
+        self.view.setRange(QRect(QPoint(0, 0), QSize(120, 88)))
+        self.view2.setRange(QRect(QPoint(0, 0), QSize(120, 88)))
+        # left, top, width and height integer
+
+        # helps in incrementing
+        self.i = 0
+        if self.i == 0: 
+            self.on = True
+            self.GTon = False
+            self.TempOn = False
+        # getting time
+        self.updateTime = ptime.time()
+        # fps
+        self.fps = 0
+        
+
+        #%% Layout 
+        self.layout = QGridLayout()
+        self.sublayout1 = QVBoxLayout() #Toolbar layout
+        self.sublayout2 = QHBoxLayout()
+        self.sublayout3 = QVBoxLayout() #Video processing layout
+
+        # minimum width value of the label
+        
+ 
+        # setting this layout to the widget
+        widget.setLayout(self.layout)
+        
+        self.layout.addLayout(self.sublayout3, 1,0)
+        self.sublayout3.addWidget(self.preProcess)
+        self.sublayout3.addWidget(self.cellSeg)
+        self.sublayout3.addStretch()  #Aligns them to the top
+
+
+        self.layout.addLayout(self.sublayout1, 2,0)
+        self.sublayout1.addWidget(self.checkbox)
+        self.sublayout1.addWidget(self.checkbox_temp)
+        self.sublayout1.addWidget(self.SNRminmax, alignment=(Qt.AlignmentFlag.AlignCenter))
+
+
+        self.layout.addLayout(self.sublayout2, 4,1,1,2)
+        self.sublayout2.addWidget(self.prevFrameButton)
+        self.sublayout2.addWidget(self.frameSlider)
+        self.sublayout2.addWidget(self.nextFrameButton)
+        # adding label in the layout
+        #self.layout.addWidget(Menulabel, 0, 0, alignment=Qt.AlignmentFlag.AlignCenter)
+        # plot window goes on right side, spanning 3 rows
+        #self.layout.setColumnStretch(4,1,)
+        self.layout.addWidget(win, 0, 1, 3, 1)
+        self.layout.addWidget(win2, 0,2,3,1)
+        self.layout.addWidget(self.currentFrameLabel, 0,0,1,1, alignment=(Qt.AlignmentFlag.AlignCenter and Qt.AlignmentFlag.AlignTop))
+        #self.layout.addWidget(self.checkbox, 1,0,1,1)
+        #self.layout.addWidget(self.preProcess, 3,0,1,1)
+        self.layout.addWidget(self.rawVidLabel,3,1, alignment=Qt.AlignmentFlag.AlignCenter)
+        self.layout.addWidget(self.playButton, 4,0,1,1)
+        """
+        self.layout.addWidget(self.prevFrameButton, 3,0, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.layout.addWidget(self.frameSlider,4,1,1,2)
+        self.layout.addWidget(self.nextFrameButton, 3,0, alignment=Qt.AlignmentFlag.AlignRight)
+        """
+        # setting this widget as central widget of the main window
+        self.setCentralWidget(widget)
+
+        #Status of Player
+
+        # showing all the widgets
+        self.show()
+ 
+#%% Functions
+    def load_data(self, fileName=''):
+        
+        if len(fileName) == 0:
+            if QT_VERSION_STR[0] == '4':
+                fileName = QFileDialog.getOpenFileName(self, "Open TIFF stack file.")
+            elif QT_VERSION_STR[0] == '5':
+                fileName, dummy = QFileDialog.getOpenFileName(self, "Open TIFF stack file.")
+        
+        self.fileName = str(fileName)
+        ###### -------- Added
+        if fileName.endswith(".h5"):
+            print("This is an h5 file and will be converted to a numpy array")
+            hf_in = h5py.File(self.fileName, 'r')
+            keys1 = list(hf_in.keys())
+            data = np.array(hf_in[keys1[0]][:]) 
+            self.data = data
+            print("First Window:", self.data.shape)
+
+            
+        #Need to show the first frame
+        #if len(fileName) and os.path.isfile(fileName):
+            #self.showFrame(0)
+          
+    # method to update the data of image
+    def updateData(self):
+        ## Display the data
+        self.img.setImage(self.data[self.i])
+        if self.preOn == True: 
+            self.img2.setImage(self.data2[self.i])
+        if self.GTon == True:
+            self.img.clear()
+            self.img3.setImage(result[self.i])
+            #self.img3.setOpacity(0.2)
+        if self.TempOn == True: 
+            self.img4.setImage(self.tempOnVid[:,:,self.i])
+
+            self.img4.setOpacity(0.4)
+            #self.img.setOpts
+        # creating new value of i
+        self.i = (self.i + 1) % self.data.shape[0]
+        
+        # creating a qtimer
+        if self.on == False: 
+            return False
+        QTimer.singleShot(20, self.updateData) #milliseconds change for fps 
+
+        #print(self.i)
+        # getting current time
+        now = ptime.time()
+        # temporary fps
+        fps2 = 1 / (now - self.updateTime)
+        # updating the time
+        self.updateTime = now
+        # setting original fps value
+        self.fps = self.fps * 0.9 + fps2 * 0.1
+        #print(self.fps)   
+        #print("Current Frame:", self.i) #Keep track of the frame
+        self.currentFrameLabel.setText("Frame: "+ str(self.i+1) + "/" + str(self.data.shape[0]))
+        self.showFrame()
+
+             
+    def play(self):
+        print("Pressed")
+        if self.on == True:
+            self.on = False
+            self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
+       
+        else:
+            self.on = True
+            self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPause))
+
+            self.updateData()
+        #print(self.on)
+    
+    def GTallon(self):
+        print("GT Masks Always On")
+        print(result.shape)
+        print("Self.data shape is:", self.data.shape)
+
+        if self.GTon == False:
+            self.GTon = True
+        else: 
+            self.GTon = False
+            self.img3.clear()
+
+        print(self.GTon)
+        print("Min,max", self.img2.quickMinMax())
+
+    def GTtempon(self):
+        print("GT Masks Temporarily On")
+        if self.TempOn == False: 
+            YST11_temp_data = scipy.io.loadmat('C:/Users/sungg/Downloads/YST11_temp_data.mat')
+            spatial_weights = YST11_temp_data["spatial_weights"].copy()
+            temp_weights = YST11_temp_data["temp_weights"].copy()
+            temp_weights_bin = YST11_temp_data["temp_weights_bin"].copy()
+
+            A = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/YST_part11.h5')['mov'][:].transpose((2,1,0))
+            keys1 = list(A)
+
+            temp_thresholds = np.zeros((temp_weights.shape[1],1))
+
+            for i in range(0,temp_weights.shape[1]):  #iterating through each neuron of 108
+                tempinds = np.where(temp_weights[:,i] > 0)[0]
+                temp_thresholds[i,0] = np.median(temp_weights[tempinds,i] + 3*np.std(temp_weights[tempinds,i]))
+
+            maskedges = spatial_weights
+            #img_gray = cv2.cvtColor(spatial_weights, cv2.COLOR_BGR2GRAY)
+            a = np.uint8(spatial_weights > 0.2)
+
+            for i in range(0,maskedges.shape[2]):
+                #spatial_weight_seg = cv2.convertScaleAbs(spatial_weights[:,:,i])
+                maskedges[:,:,i] = cv2.Canny(a[:,:,i], 0.1, 0.9)
+                
+            zeroimage = np.zeros((maskedges.shape[0], maskedges.shape[1]))
+            #medimage = np.zeros((A.shape[0], A.shape[1]))
+            #stdimage = np.zeros((A.shape[0], A.shape[1]))
+
+            """
+            for row in range(0,A.shape[0]):
+                for column in range(0,A.shape[1]):
+                    med_value = np.median(A[row,column,:])
+                    medimage[row,column] = med_value
+                    
+                    std_value = np.std(A[row,column,:])
+                    stdimage[row,column] = std_value
+                    """
+            #%%
+            """
+            Final_A = np.zeros((A.shape[0], A.shape[1], 3000))
+            for i in range(0,A.shape[2]):
+                Final_A[:,:,i] = A[:,:,i] - medimage/stdimage  #Just like the original video
+
+            """
+            """
+            im=plt.imshow(Final_A[:,:,0], cmap='gray')
+            for frame in range(0,Final_A.shape[2]):
+                im.set_data(Final_A[:,:,frame])
+                
+                
+                tempmask = np.zeros((maskedges.shape[0], maskedges.shape[1]))
+                for j in range(0,maskedges.shape[2]):
+                    if temp_weights[i,j] > temp_thresholds[j]:
+                        temp_weights_bin[i,j] = 1
+                        tempmask = tempmask + maskedges[:,:,j]
+                tempmask[tempmask > 1] = 1
+                h = plt.imshow()
+                        
+                plt.pause(0.02)
+            plt.show()
+            """
+            #im=plt.imshow(Final_A[:,:,0], cmap='gray')
+            #im = plt.imshow(zeroimage, cmap = 'gray')
+            self.tempOnVid = []
+            for frame in range(0,self.data.shape[0]):
+                #temp_video = [zeroimage]
+
+                #im.set_data(Final_A[:,:,frame])
+                
+                
+                tempmask = np.zeros((maskedges.shape[0], maskedges.shape[1]))
+                for j in range(0,maskedges.shape[2]):
+                    if temp_weights[frame,j] > temp_thresholds[j]:
+                        temp_weights_bin[frame,j] = 1
+                        tempmask = tempmask + maskedges[:,:,j]
+                        
+                self.tempOnVid.append(tempmask)
+                tempmask[tempmask > 1] = 1
+                #temp_video.append(tempmask)
+                #temp_video.append(zeroimage)
+                #im.set_data(tempmask)
+                #temp_video = np.array(temp_video)
+                
+                #im.set_data(temp_video)
+                        
+                #plt.pause(0.02)
+
+            self.tempOnVid = np.array(self.tempOnVid).transpose(2,1,0)
+
+            self.tempOnVid = np.array(self.tempOnVid)
+            self.TempOn = True
+        else: 
+            self.TempOn = False
+            self.img4.clear()
+        print("Shape:", self.tempOnVid.shape)
+
+        print(self.TempOn)
+
+
+        
+
+    def pre_process(self):
+        print("Pre-Processed Pressed")
+        #self.preProcessQ.setGeometry(QRect(100, 100, 400, 200))
+        #self.preProcessQ.show()
+        
+        if self.preOn == False: 
+            self.preOn = True
+            self.i = 0 #Resets to 0 but doesnt have to
+            self.file_path_components = self.fileName.split('/')
+            self.inputVideo = self.file_path_components[-1].rsplit('.', 1)  #Obtain actual file name
+            #Add to Global Variables List
+            settings.myList.append(self.inputVideo)
+            print("The video being pre-processed is: ", self.inputVideo[0])
+
+
+            os.chdir('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_1_test_3')
+            #WILL NEED TO EDIT THIS IN THE FUTURE
+            with open("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_1_test_3/demo_train_CNN_params_1to3.py") as f:
+                exec(f.read())
+
+            #Load data from global variable
+            #self.data2 = settings.myData[0]
+            self.data2 = settings.myData['preprocess_data']
+            
+            self.layout.addWidget(self.preVidLabel,3,2,alignment=Qt.AlignmentFlag.AlignCenter)
+            self.img2.setImage(self.data2[self.i])
+
+        else:
+            print("Removing")
+            self.preOn = False
+            self.img2.clear()
+            self.layout.removeWidget(self.preVidLabel)  #Not working not sure
+        
+        os.chdir(cwd)   #Change current directory back 
+        #IMPORT SUNS AND DO PREPROCESSING
+        #For now import a new video 
+        """
+        self.upload_data()
+        print("Pre-Process Pressed")
+        path = os.path.abspath('demo') #directory of the SUNS demo folder
+        curr_dir = os.getcwd()
+        os.chdir(path)
+        import 
+
+        os.chdir(curr_dir) #return to the original directory
+    """
+    
+    """
+    def test(self): 
+        print("Testing")   
+        self.file_path_components = self.fileName.split('/')
+        self.inputVideo = self.file_path_components[-1].rsplit('.', 1)  #Obtain actual file name
+        #Add to Global Variables List
+        settings.myList.append(self.inputVideo)
+        print("The video being segmented is: ", self.inputVideo[0]) 
+
+        os.chdir('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_3_test_1')
+        #WILL NEED TO EDIT THIS IN THE FUTURE
+        with open("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_3_test_1/demo_test_batch_GUI.py") as f:
+            exec(f.read())
+
+        # Load Mask Information from global variable
+        #self.maskData = settings.myData[1]
+        self.maskData = settings.myData["spatial_weight"]
+        self.tempData = settings.myData["temp_data"]
+    """
+    def prevFrame(self):
+        self.on = True
+        self.play()
+        self.i -= 1
+        self.img.setImage(self.data[self.i])
+        if self.preOn == True:
+            self.img2.setImage(self.data2[self.i])
+        self.currentFrameLabel.setText("Frame: "+ str(self.i) + "/" + str(self.data2.shape[0]))
+        self.showFrame()
+    
+    def nextFrame(self):
+        self.on = True
+        self.play()
+        self.i += 1
+        self.img.setImage(self.data[self.i])
+        if self.preOn == True:
+            self.img2.setImage(self.data2[self.i])
+        self.currentFrameLabel.setText("Frame: "+ str(self.i) + "/" + str(self.data2.shape[0]))
+        self.showFrame()
+
+    def showFrame(self):
+        #print("Moved")
+        self.frameSlider.setRange(0,self.data.shape[0])
+        self.frameSlider.setValue(self.i)
+        self.frameSlider.show()
+        self.frameChanged.emit()
+        self.frameChanged[int].emit(self.i)
+
+    def setSNR(self):   #Sets the min and max SNR value for each pixel 
+        self.SNRvalues = self.SNRminmax.text()
+        print(self.SNRvalues)
+        try:
+            SNRvals = [int(x) for x in self.SNRvalues.split(',')]
+            print(SNRvals)
+            self.data2[self.data2<SNRvals[0]] = SNRvals[0]
+            self.data2[self.data2>SNRvals[1]] = SNRvals[1]
+            line_success = QMessageBox()
+            line_success.setWindowTitle("SUNS GUI")
+            line_success.setText("SNR thresholds applied")
+            line_success.setIcon(QMessageBox.Information)
+            x = line_success.exec_()
+        except IndexError:
+            line_error = QMessageBox()
+            line_error.setWindowTitle("SUNS GUI")
+            line_error.setText("SNR values entered should be in the form: int, int")
+            line_error.setIcon(QMessageBox.Critical)
+            x = line_error.exec_()
+            #raise ValueError("SNR values entered should be in the form: int, int")
+        except ValueError:
+            line_error = QMessageBox()
+            line_error.setWindowTitle("SUNS GUI")
+            line_error.setText("SNR values entered should be in the form: int, int")
+            line_error.setIcon(QMessageBox.Critical)
+            x = line_error.exec_()
+        except AttributeError:
+            line_error = QMessageBox()
+            line_error.setWindowTitle("SUNS GUI")
+            line_error.setText("Video has not been preprocessed")
+            line_error.setIcon(QMessageBox.Critical)
+            x = line_error.exec_()
+        #self.data2[self.data2 < -2] = -2
+        #self.data2[self.data2 > 8] = 8
+    
+    def open_new_dialog(self):  #Opens the pop-up window
+        self.nd = NewDialog(self)
+        self.nd.show()
+  
+
+
+class NewDialog(QMainWindow):
+  def __init__(self, parent):
+    super(NewDialog, self).__init__(parent)
+    self.setWindowTitle("SUNS GUI: Cell Segmentation")
+ 
+        # setting geometry,moves the initial pop-up around x,y,width height?
+
+        #self.setGeometry(100, 100, 1700, 600)       
+    self.setGeometry(700, 700, 1300, 600)  
+    #parent.setWindowTitle("Testing")    
+
+#%% Widgets
+        # creating a widget object
+    widget = QWidget()
+        
+
+
+
+
+
+
+if __name__ == '__main__':
+    import sys
+    try:
+        from PyQt5.QtWidgets import QApplication
+    except ImportError:
+        try:
+            from PyQt4.QtGui import QApplication
+        except ImportError:
+            raise ImportError("ImageViewerQt: Requires PyQt5 or PyQt4.")
+    print('SUNS GUI: Using Qt ' + QT_VERSION_STR)
+
+    # Create the application.
+    app = QApplication(sys.argv)
+    
+    #-------------------------
+    data_dict = mat73.loadmat('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/SUNS_paper_reproduction_main/SUNS_paper_reproduction_main/demo/data/GT Masks/FinalMasks_YST_part11.mat')["FinalMasks"]
+    Mask_Numpy = np.array(data_dict)
+
+    """
+    result = []
+    for neuron in range(0, Mask_Numpy.shape[2]):
+        i = 0
+        while i < 40: 
+            Mask_Numpy1 = Mask_Numpy[:,:,neuron].transpose()
+            result.append(Mask_Numpy1)
+            i += 1
+
+    result = np.array(result)
+    """
+    
+    def edges_erosion(a):
+        return a - binary_erosion(a).astype(a.dtype)
+    #Mask_Numpy_seg = Mask_Numpy[:,:,1].astype(int)
+
+    """
+    all_GT_edges = np.zeros((Mask_Numpy.shape[0], Mask_Numpy.shape[1]))
+    print(all_GT_edges.shape)
+    for mask in range(0,Mask_Numpy.shape[2]):
+        Mask_Numpy_seg = Mask_Numpy[:,:,mask].astype(int)
+        edges = edges_erosion(Mask_Numpy_seg)
+        all_GT_edges += edges
+
+    all_GT_edges[all_GT_edges>1] = 1
+
+    all_GT_edges_stack = []
+    i = 0
+    for neuron in range(0, 3000):
+        all_GT_edges_stack.append(all_GT_edges.transpose())
+        i += 1
+    result = np.array(all_GT_edges_stack)
+    """
+    # Alpha Channel for GT Mask
+    YST11_temp_data = scipy.io.loadmat('C:/Users/sungg/Downloads/YST11_temp_data.mat')
+    spatial_weights = YST11_temp_data["spatial_weights"].copy()
+    maskedges = spatial_weights
+    a = np.uint8(spatial_weights > 0.2)
+    for i in range(0,maskedges.shape[2]):
+        #spatial_weight_seg = cv2.convertScaleAbs(spatial_weights[:,:,i])
+        maskedges[:,:,i] = cv2.Canny(a[:,:,i], 0.1, 0.9)
+    all_maskedges = np.zeros((maskedges.shape[0], maskedges.shape[1]))
+    for neuron in range(0,maskedges.shape[2]):
+        all_maskedges += maskedges[:,:,neuron]
+    all_maskedges[all_maskedges>=1] = 1
+
+    all_maskedges[all_maskedges == 1] = 2
+    all_maskedges[all_maskedges == 0] = 1
+    all_maskedges[all_maskedges == 2] = 0
+
+    all_maskedges = (all_maskedges*255).astype(np.uint8)
+    all_maskedges[all_maskedges == 0] = 40   #adjusts the brightness of edge neurons 
+
+    #Will need to change to make automatic 
+    hf_in = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/YST_part11.h5', 'r')
+    mov = np.array(hf_in['mov'][:])
+    mov = mov.transpose(2,1,0)
+    print("Mov shape is:", mov.shape)
+    #a = mov[0]
+    #a=a.reshape(88, 120) # this is the size of my pictures
+
+    result = []
+
+    a= mov[:,:,0]
+    #im=plt.imshow(a, cmap='gray')
+    zeros = np.ones((88,120)).astype(np.uint8) * 255
+    for frame in range(0,mov.shape[2]):
+        
+        nextFrame = mov[:,:,frame]
+        maxVal = nextFrame.max()
+        nextFrame = (nextFrame/maxVal*255).astype(np.uint8)
+        rgb_image = np.array([nextFrame]*3).transpose(1,2,0)
+
+        #my_fake_rgb_image = np.array([all_maskedges]*3 + [zeros]).transpose(1,2,0)
+        #my_fake_rgb_image = np.array([nextFrame]*3 + [zeros]).transpose(1,2,0)
+        my_fake_rgb_image = np.array([nextFrame]*3 + [all_maskedges]).transpose(1,2,0)
+
+        #im.set_data(rgb_image)
+        #im.set_data(my_fake_rgb_image)
+        result.append(my_fake_rgb_image)
+        #plt.pause(0.02)
+    #plt.show()
+    result = np.array(result)
+    result = result.transpose(0,2,1,3)
+
+
+    """
+    result = []
+    for frame in range(0, 3000):
+        result.append(all_maskedges.transpose())
+        
+    result = np.array(result)
+    print("MaskEdges shape:", result.shape)
+    """
+
+
+    #---------------------------
+
+    # Create a numpy stack viewer and load an image stack file to display.
+    stackViewer = Main()
+    stackViewer.load_data() #Pops up the file dialog
+    stackViewer.preOn = False
+    stackViewer.updateData() #Immediately starts playing
+    
+    
+    # Show viewer and run application.
+    #stackViewer.show()
+    sys.exit(app.exec_())
