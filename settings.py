@@ -1,8 +1,9 @@
 #Defines all the global variables for the GUI
 import numpy as np 
 
-global myList
-myList = []
+global myList, myData
+#myList = []
+myList = {'video_name':''}
 #myData = []
 myData = {'preprocess_data': 0, 'spatial_weight':0, 'temp_data': 0}
 #%% myList

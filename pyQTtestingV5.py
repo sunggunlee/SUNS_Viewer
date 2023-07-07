@@ -26,9 +26,6 @@ import pyqtgraph.ptime as ptime
 cwd = os.getcwd()
 print("Current working directory is", cwd)
 
-print("THis is a new change I made can you see it")
-
-
 # Image View class
 class ImageView(pg.ImageView):
  
@@ -263,9 +260,9 @@ class Main(QMainWindow):
         
         if len(fileName) == 0:
             if QT_VERSION_STR[0] == '4':
-                fileName = QFileDialog.getOpenFileName(self, "Open TIFF stack file.")
+                fileName = QFileDialog.getOpenFileName(self, "Open input file")
             elif QT_VERSION_STR[0] == '5':
-                fileName, dummy = QFileDialog.getOpenFileName(self, "Open TIFF stack file.")
+                fileName, dummy = QFileDialog.getOpenFileName(self, "Open input file")
         
         self.fileName = str(fileName)
         ###### -------- Added
@@ -460,9 +457,9 @@ class Main(QMainWindow):
             self.file_path_components = self.fileName.split('/')
             self.inputVideo = self.file_path_components[-1].rsplit('.', 1)  #Obtain actual file name
             #Add to Global Variables List
-            settings.myList.append(self.inputVideo)
+            #settings.myList.append(self.inputVideo)
+            settings.myList['video_name'] = self.inputVideo[0]
             print("The video being pre-processed is: ", self.inputVideo[0])
-
 
             os.chdir('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_1_test_3')
             #WILL NEED TO EDIT THIS IN THE FUTURE
@@ -585,23 +582,124 @@ class Main(QMainWindow):
 
 
 class NewDialog(QMainWindow):
-  def __init__(self, parent):
-    super(NewDialog, self).__init__(parent)
-    self.setWindowTitle("SUNS GUI: Cell Segmentation")
+    def __init__(self, parent):
+        super(NewDialog, self).__init__(parent)
+        self.setWindowTitle("SUNS GUI: Cell Segmentation")
+    
+            # setting geometry,moves the initial pop-up around x,y,width height?
+
+            #self.setGeometry(100, 100, 1700, 600)       
+        self.setGeometry(2250, 500, 800, 600) 
+        self.setFixedSize(800, 600)
  
-        # setting geometry,moves the initial pop-up around x,y,width height?
+        #parent.setWindowTitle("Testing")    
 
-        #self.setGeometry(100, 100, 1700, 600)       
-    self.setGeometry(700, 700, 1300, 600)  
-    #parent.setWindowTitle("Testing")    
+        #%% Widgets
+            # creating a widget object
+        widget = QWidget()
+        #self.CNNlabel = QLabel("Load CNN Model")
 
-#%% Widgets
-        # creating a widget object
-    widget = QWidget()
+        #Play/Pause Button
+        self.modelButton = QPushButton('Select CNN Model')
+        self.modelButton.setEnabled(True)
+        self.modelButton.setIcon(self.style().standardIcon(QStyle.SP_FileDialogContentsView))
+        self.modelButton.clicked.connect(self.load_model)
+        self.modelButton.setFixedWidth(320)
+        self.modelButton.setFixedHeight(100)
+
+
+        self.addParams = QPushButton('Import Parameters')
+        self.addParams.setEnabled(True)
+        self.addParams.setIcon(self.style().standardIcon(QStyle.SP_ToolBarHorizontalExtensionButton))
+        self.addParams.clicked.connect(self.import_hyper)
+        self.addParams.setFixedWidth(320)
+        self.addParams.setFixedHeight(100)
+
+        self.genMasks = QPushButton('Generate Masks')
+        self.genMasks.setEnabled(True)
+        self.genMasks.setIcon(self.style().standardIcon(QStyle.SP_FileDialogListView))
+        self.genMasks.clicked.connect(self.get_Masks)
+        self.genMasks.setFixedWidth(320)
+        self.genMasks.setFixedHeight(100)
+
+        myFont= QFont()
+        myFont.setBold(True)
+
+        self.selectedModel = QLabel("No Model Selected")
+        self.selectedModel.setFont(myFont)
         
+        self.Hypelabel = QLabel("Hyperparameter Values")
+        self.Hypelabel.setFont(myFont)
 
 
+        self.minAreaLabel = QLabel("Min Area:")
+        self.minAreaLabel.setFixedWidth(150)
+        self.minAreaVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        #self.minAreaVal.setMaximumWidth(240)
+        self.minAreaVal.setFixedWidth(150)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
 
+
+        self.avrgAreaLabel = QLabel("Average Area:")
+        self.avrgAreaVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        #self.minAreaVal.setMaximumWidth(240)
+        self.avrgAreaVal.setFixedWidth(150)
+
+        #Define Layouts
+        self.layout = QGridLayout()
+
+        self.Vlayout0 = QVBoxLayout()
+        self.Vlayout1 = QVBoxLayout()
+
+        self.Hlayout0 = QHBoxLayout()
+        self.Hlayout1 = QHBoxLayout()
+        self.Hlayout2 = QHBoxLayout()
+
+
+        # setting this layout to the widget
+        widget.setLayout(self.layout)
+        self.layout.addLayout(self.Vlayout0, 0,0)
+        self.Vlayout0.addWidget(self.selectedModel, alignment = (Qt.AlignmentFlag.AlignCenter))
+        self.Vlayout0.addWidget(self.modelButton, alignment = (Qt.AlignmentFlag.AlignCenter))
+        self.Vlayout0.addWidget(self.addParams, alignment = (Qt.AlignmentFlag.AlignCenter))
+        self.Vlayout0.addWidget(self.genMasks, alignment = (Qt.AlignmentFlag.AlignCenter))
+
+        self.layout.addLayout(self.Vlayout1, 0, 1)
+        self.Vlayout1.addWidget(self.Hypelabel,alignment = (Qt.AlignmentFlag.AlignCenter))
+
+        self.Vlayout1.addLayout(self.Hlayout0)
+        self.Vlayout1.addLayout(self.Hlayout1)
+        self.Vlayout1.addLayout(self.Hlayout2)
+        #self.sublayout.addWidget(self.modelButton)
+        
+        self.Vlayout1.addStretch()  #Aligns them to the top
+        
+        
+        # adding label in the layout
+    
+        #self.layout.addWidget(self.CNNlabel, 0, 0)
+        self.Hlayout0.addWidget(self.minAreaLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout0.addWidget(self.minAreaVal, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout1.addWidget(self.avrgAreaLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout1.addWidget(self.avrgAreaVal, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.setCentralWidget(widget)
+
+
+        #Status of Player
+
+        # showing all the widgets
+        self.show()
+
+    def load_model(self, modelName=''):
+        modelName = QFileDialog.getOpenFileName(self, "Open input file")   
+        self.modelName = str(modelName)
+        print(self.modelName)
+    
+    def import_hyper(self):
+        print('Import_hyper')
+
+    def get_Masks(self):
+        print("Getting Masks")
 
 
 
