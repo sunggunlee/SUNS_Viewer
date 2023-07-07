@@ -589,8 +589,8 @@ class NewDialog(QMainWindow):
             # setting geometry,moves the initial pop-up around x,y,width height?
 
             #self.setGeometry(100, 100, 1700, 600)       
-        self.setGeometry(2250, 500, 800, 600) 
-        self.setFixedSize(800, 600)
+        self.setGeometry(2250, 500, 850, 600) 
+        self.setFixedSize(850, 600)
  
         #parent.setWindowTitle("Testing")    
 
@@ -639,11 +639,53 @@ class NewDialog(QMainWindow):
         self.minAreaVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
-
         self.avrgAreaLabel = QLabel("Average Area:")
         self.avrgAreaVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
         #self.minAreaVal.setMaximumWidth(240)
         self.avrgAreaVal.setFixedWidth(150)
+
+        self.threshpmapLabel = QLabel("Thresh Pmap:")
+        self.threshpmapVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        #self.minAreaVal.setMaximumWidth(240)
+        self.threshpmapVal.setFixedWidth(150)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
+
+        self.threshmaskLabel = QLabel("Thresh Mask:")
+        self.threshmaskVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        #self.minAreaVal.setMaximumWidth(240)
+        self.threshmaskVal.setFixedWidth(150)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
+
+        self.threshcom0Label = QLabel("COM Max:")
+        self.threshcom0Val = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        #self.minAreaVal.setMaximumWidth(240)
+        self.threshcom0Val.setFixedWidth(150)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
+
+        self.threshcomLabel = QLabel("COM Min:")
+        self.threshcomVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        #self.minAreaVal.setMaximumWidth(240)
+        self.threshcomVal.setFixedWidth(150)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
+
+        self.threshiouLabel = QLabel("Thresh IOU:")
+        self.threshiouVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        #self.minAreaVal.setMaximumWidth(240)
+        self.threshiouVal.setFixedWidth(150)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
+
+        self.threshconsumeLabel = QLabel("Thresh Cons:")
+        self.threshconsumeVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        #self.minAreaVal.setMaximumWidth(240)
+        self.threshconsumeVal.setFixedWidth(150)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
+
+        self.consLabel = QLabel("Cons:")
+        self.consVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        #self.minAreaVal.setMaximumWidth(240)
+        self.consVal.setFixedWidth(150)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
+
 
         #Define Layouts
         self.layout = QGridLayout()
@@ -654,7 +696,12 @@ class NewDialog(QMainWindow):
         self.Hlayout0 = QHBoxLayout()
         self.Hlayout1 = QHBoxLayout()
         self.Hlayout2 = QHBoxLayout()
-
+        self.Hlayout3 = QHBoxLayout()
+        self.Hlayout4 = QHBoxLayout()
+        self.Hlayout5 = QHBoxLayout()
+        self.Hlayout6 = QHBoxLayout()
+        self.Hlayout7 = QHBoxLayout()
+        self.Hlayout8 = QHBoxLayout()
 
         # setting this layout to the widget
         widget.setLayout(self.layout)
@@ -670,6 +717,13 @@ class NewDialog(QMainWindow):
         self.Vlayout1.addLayout(self.Hlayout0)
         self.Vlayout1.addLayout(self.Hlayout1)
         self.Vlayout1.addLayout(self.Hlayout2)
+        self.Vlayout1.addLayout(self.Hlayout3)
+        self.Vlayout1.addLayout(self.Hlayout4)
+        self.Vlayout1.addLayout(self.Hlayout5)
+        self.Vlayout1.addLayout(self.Hlayout6)
+        self.Vlayout1.addLayout(self.Hlayout7)
+        self.Vlayout1.addLayout(self.Hlayout8)
+
         #self.sublayout.addWidget(self.modelButton)
         
         self.Vlayout1.addStretch()  #Aligns them to the top
@@ -682,6 +736,20 @@ class NewDialog(QMainWindow):
         self.Hlayout0.addWidget(self.minAreaVal, alignment = (Qt.AlignmentFlag.AlignLeft))
         self.Hlayout1.addWidget(self.avrgAreaLabel, alignment = (Qt.AlignmentFlag.AlignRight))
         self.Hlayout1.addWidget(self.avrgAreaVal, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout2.addWidget(self.threshpmapLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout2.addWidget(self.threshpmapVal, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout3.addWidget(self.threshmaskLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout3.addWidget(self.threshmaskVal, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout4.addWidget(self.threshcom0Label, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout4.addWidget(self.threshcom0Val, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout5.addWidget(self.threshcomLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout5.addWidget(self.threshcomVal, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout6.addWidget(self.threshiouLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout6.addWidget(self.threshiouVal, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout7.addWidget(self.threshconsumeLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout7.addWidget(self.threshconsumeVal, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout8.addWidget(self.consLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout8.addWidget(self.consVal, alignment = (Qt.AlignmentFlag.AlignLeft))
         self.setCentralWidget(widget)
 
 
@@ -693,7 +761,7 @@ class NewDialog(QMainWindow):
     def load_model(self, modelName=''):
         modelName = QFileDialog.getOpenFileName(self, "Open input file")   
         self.modelName = str(modelName)
-        print(self.modelName)
+        print(self.modelName[0])
     
     def import_hyper(self):
         print('Import_hyper')
