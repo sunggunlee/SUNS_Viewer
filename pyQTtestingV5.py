@@ -15,6 +15,7 @@ import h5py
 import mat73
 from scipy.ndimage.morphology import binary_erosion
 import scipy.io
+from scipy.io import savemat, loadmat
 import cv2
 import settings 
 
@@ -585,7 +586,7 @@ class NewDialog(QMainWindow):
     def __init__(self, parent):
         super(NewDialog, self).__init__(parent)
         self.setWindowTitle("SUNS GUI: Cell Segmentation")
-    
+
             # setting geometry,moves the initial pop-up around x,y,width height?
 
             #self.setGeometry(100, 100, 1700, 600)       
@@ -625,7 +626,9 @@ class NewDialog(QMainWindow):
         myFont= QFont()
         myFont.setBold(True)
 
-        self.selectedModel = QLabel("No Model Selected")
+        #self.selectedModel = QLabel("No Model Selected")
+        self.selectedModel = QLabel()
+        self.selectedModel.setText("No Model Selected")
         self.selectedModel.setFont(myFont)
         
         self.Hypelabel = QLabel("Hyperparameter Values")
@@ -634,54 +637,54 @@ class NewDialog(QMainWindow):
 
         self.minAreaLabel = QLabel("Min Area:")
         self.minAreaLabel.setFixedWidth(150)
-        self.minAreaVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        self.minAreaVal = QLineEdit(placeholderText = "--")
         #self.minAreaVal.setMaximumWidth(240)
         self.minAreaVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.avrgAreaLabel = QLabel("Average Area:")
-        self.avrgAreaVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        self.avrgAreaVal = QLineEdit(placeholderText = "--")
         #self.minAreaVal.setMaximumWidth(240)
         self.avrgAreaVal.setFixedWidth(150)
 
         self.threshpmapLabel = QLabel("Thresh Pmap:")
-        self.threshpmapVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        self.threshpmapVal = QLineEdit(placeholderText = "--")
         #self.minAreaVal.setMaximumWidth(240)
         self.threshpmapVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.threshmaskLabel = QLabel("Thresh Mask:")
-        self.threshmaskVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        self.threshmaskVal = QLineEdit(placeholderText = "--")
         #self.minAreaVal.setMaximumWidth(240)
         self.threshmaskVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.threshcom0Label = QLabel("COM Max:")
-        self.threshcom0Val = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        self.threshcom0Val = QLineEdit(placeholderText = "--")
         #self.minAreaVal.setMaximumWidth(240)
         self.threshcom0Val.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.threshcomLabel = QLabel("COM Min:")
-        self.threshcomVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        self.threshcomVal = QLineEdit(placeholderText = "--")
         #self.minAreaVal.setMaximumWidth(240)
         self.threshcomVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.threshiouLabel = QLabel("Thresh IOU:")
-        self.threshiouVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        self.threshiouVal = QLineEdit(placeholderText = "--")
         #self.minAreaVal.setMaximumWidth(240)
         self.threshiouVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.threshconsumeLabel = QLabel("Thresh Cons:")
-        self.threshconsumeVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        self.threshconsumeVal = QLineEdit(placeholderText = "--")
         #self.minAreaVal.setMaximumWidth(240)
         self.threshconsumeVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.consLabel = QLabel("Cons:")
-        self.consVal = QLineEdit(placeholderText = "SNR Min, SNR Max")
+        self.consVal = QLineEdit(placeholderText = "--")
         #self.minAreaVal.setMaximumWidth(240)
         self.consVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
@@ -759,10 +762,93 @@ class NewDialog(QMainWindow):
         self.show()
 
     def load_model(self, modelName=''):
-        modelName = QFileDialog.getOpenFileName(self, "Open input file")   
-        self.modelName = str(modelName)
+
+        modelNameLoc, dummy = QFileDialog.getOpenFileName(self, "Open input file")   
+        self.modelNameLoc = str(modelNameLoc)
+        #print(self.modelName[0])
+        self.modelName_components = self.modelNameLoc.split('/')
+        
+        self.modelName = self.modelName_components[-1].rsplit('.', -1)  #Obtain actual file name
         print(self.modelName[0])
-    
+        self.selectedModel.setText(self.modelName[0] + ' selected')
+
+        #NOTE: SUNS should be in the same folder as pyQT so navigating will be easier
+        
+        #------------Obtained from demo_test_batch.py 
+
+        #filename_CNN = os.path.join(weights_path, 'Model_CV{}.h5'.format(CV)) # The path of the CNN model.
+        filename_CNN = self.modelName
+        # If you used cross_validation == 'use_all' in training, you need to change the "CV" in "format(CV)"
+        # to the number of tranining videos used. 
+        
+        # load optimal post-processing parameters        
+        os.chdir("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo")
+        cwd = os.getcwd()
+        print("Current Directory is:", cwd)
+
+        
+        dir_video = os.getcwd() + '/data/'
+        print("Directory of data:", dir_video)
+        dir_parent = os.path.join(dir_video, 'noSF')
+        dir_params = os.path.join(dir_parent, 'output_masks')
+        print(dir_params)
+        
+        self.CV = self.modelName[0][8]  #NOTE: Must not change the name of the models
+        print("Self.CV is:", self.CV)
+        Optimization_Info = loadmat(os.path.join(dir_params, 'Optimization_Info_{}.mat'.format(self.CV)))
+        # If you used cross_validation == 'use_all' in training, you need to change the "CV" in "format(CV)"
+        # to the number of tranining videos used. 
+        Params_post_mat = Optimization_Info['Params'][0]
+        # dictionary of all optimized post-processing parameters.
+        Params_post={
+            # minimum area of a neuron (unit: pixels).
+            'minArea': Params_post_mat['minArea'][0][0,0], 
+            # average area of a typical neuron (unit: pixels) 
+            'avgArea': Params_post_mat['avgArea'][0][0,0],
+            # uint8 threshould of probablity map (uint8 variable, = float probablity * 256 - 1)
+            'thresh_pmap': Params_post_mat['thresh_pmap'][0][0,0], 
+            # values higher than "thresh_mask" times the maximum value of the mask are set to one.
+            'thresh_mask': Params_post_mat['thresh_mask'][0][0,0], 
+            # maximum COM distance of two masks to be considered the same neuron in the initial merging (unit: pixels)
+            'thresh_COM0': Params_post_mat['thresh_COM0'][0][0,0], 
+            # maximum COM distance of two masks to be considered the same neuron (unit: pixels)
+            'thresh_COM': Params_post_mat['thresh_COM'][0][0,0], 
+            # minimum IoU of two masks to be considered the same neuron
+            'thresh_IOU': Params_post_mat['thresh_IOU'][0][0,0], 
+            # minimum consume ratio of two masks to be considered the same neuron
+            'thresh_consume': Params_post_mat['thresh_consume'][0][0,0], 
+            # minimum consecutive number of frames of active neurons
+            'cons':Params_post_mat['cons'][0][0,0]}
+        
+
+        self.minAreaVal.setText(str(Params_post['minArea']))
+        self.avrgAreaVal.setText(str(Params_post['avgArea']))
+        self.threshpmapVal.setText(str(Params_post['thresh_pmap']))
+        self.threshmaskVal.setText(str(Params_post['thresh_mask']))
+        self.threshcom0Val.setText(str(Params_post['thresh_COM0']))
+        self.threshcomVal.setText(str(Params_post['thresh_COM']))
+        self.threshiouVal.setText(str(Params_post['thresh_IOU']))
+        self.threshconsumeVal.setText(str(Params_post['thresh_consume']))
+        self.consVal.setText(str(Params_post['cons']))
+        
+
+
+
+
+
+
+
+
+
+
+        post_Message = QMessageBox()
+        post_Message.setWindowTitle("SUNS GUI")
+        post_Message.setText("Post-Processing parameters automatically set")
+        post_Message.setIcon(QMessageBox.Information)
+        x = post_Message.exec_()
+        print("Post-Processing Parameters are:", Params_post)
+
+
     def import_hyper(self):
         print('Import_hyper')
 
