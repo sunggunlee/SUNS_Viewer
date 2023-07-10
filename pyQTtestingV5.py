@@ -80,6 +80,10 @@ class Main(QMainWindow):
         self.cellSeg = QPushButton('Cell Segmentation')
         self.cellSeg.setEnabled(True)
         self.cellSeg.clicked.connect(self.open_new_dialog)
+
+        self.loadMask = QPushButton("Load Masks")
+        self.loadMask.setEnabled(True)
+        self.loadMask.clicked.connect(self.loadMaskFunc)
         #self.cellSeg.clicked.connect(self.test)
 
 
@@ -92,14 +96,20 @@ class Main(QMainWindow):
         #Frame Label
         self.currentFrameLabel = QLabel()
 
+        #self.loadMaskLabel = QLabel()
+        #self.loadMaskLabel.setMaximumWidth(300)
 
         #Check Box for GT Masks
         self.checkbox = QCheckBox("GT Masks All-On")
         self.checkbox.setTristate(False)
+        self.checkbox.setEnabled(False)
+
         self.checkbox.stateChanged.connect(self.GTallon)
 
         self.checkbox_temp = QCheckBox("GT Masks Temp-On")
         self.checkbox_temp.setTristate(False)
+        self.checkbox_temp.setEnabled(False)
+
         self.checkbox_temp.stateChanged.connect(self.GTtempon)
 
 
@@ -221,6 +231,7 @@ class Main(QMainWindow):
         self.layout.addLayout(self.sublayout3, 1,0)
         self.sublayout3.addWidget(self.preProcess)
         self.sublayout3.addWidget(self.cellSeg)
+        self.sublayout3.addWidget(self.loadMask)
         self.sublayout3.addStretch()  #Aligns them to the top
 
 
@@ -288,9 +299,9 @@ class Main(QMainWindow):
         self.img.setImage(self.data[self.i])
         if self.preOn == True: 
             self.img2.setImage(self.data2[self.i])
-        if self.GTon == True:
+        if self.GTon == True and settings.myList['GTpred'] == True:
             self.img.clear()
-            self.img3.setImage(result[self.i])
+            self.img3.setImage(self.result[self.i])
             #self.img3.setOpacity(0.2)
         if self.TempOn == True: 
             self.img4.setImage(self.tempOnVid[:,:,self.i])
@@ -322,6 +333,8 @@ class Main(QMainWindow):
              
     def play(self):
         print("Pressed")
+        print("Min,max", self.img2.quickMinMax())
+
         if self.on == True:
             self.on = False
             self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
@@ -335,7 +348,7 @@ class Main(QMainWindow):
     
     def GTallon(self):
         print("GT Masks Always On")
-        print(result.shape)
+        
         print("Self.data shape is:", self.data.shape)
 
         if self.GTon == False:
@@ -343,17 +356,82 @@ class Main(QMainWindow):
         else: 
             self.GTon = False
             self.img3.clear()
+        
+        if settings.myList['GTpred'] == False: 
+            GTallon_error = QMessageBox()
+            GTallon_error.setWindowTitle("SUNS GUI")
+            GTallon_error.setText("GT mask predictions have not been generated yet. Please go to Cell Segmentation")
+            GTallon_error.setIcon(QMessageBox.Critical)
+            x = GTallon_error.exec_()
+
+        YST_full = scipy.io.loadmat(self.userMaskLoc)
+        spatial_weights  = YST_full['Masks'].transpose((2,1,0))
+        spatial_weights = np.uint8(spatial_weights > 0.2)
+
+        maskedges = np.zeros((spatial_weights.shape[0], spatial_weights.shape[1], spatial_weights.shape[2]))
+        for i in range(0,spatial_weights.shape[2]):
+            #spatial_weight_seg = cv2.convertScaleAbs(spatial_weights[:,:,i])
+            maskedges[:,:,i] = cv2.Canny(spatial_weights[:,:,i], 0.1, 0.9)
+
+        all_maskedges = np.zeros((maskedges.shape[0], maskedges.shape[1]))
+        for neuron in range(0,maskedges.shape[2]):
+            all_maskedges += maskedges[:,:,neuron]
+
+        all_maskedges[all_maskedges>=1] = 1
+
+        all_maskedges[all_maskedges == 1] = 2
+        all_maskedges[all_maskedges == 0] = 1
+        all_maskedges[all_maskedges == 2] = 0
+
+        all_maskedges = (all_maskedges*255).astype(np.uint8)
+        all_maskedges[all_maskedges == 0] = 40   #adjusts the brightness of edge neurons 
+
+
+        hf_in = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/YST_part11.h5', 'r')
+        mov = np.array(hf_in['mov'][:])
+        mov = mov.transpose(2,1,0)
+        print("Mov shape is:", mov.shape)
+        #a = mov[0]
+        #a=a.reshape(88, 120) # this is the size of my pictures
+
+        self.result = []
+
+        a = mov[:,:,0]
+        #im=plt.imshow(a, cmap='gray')
+        zeros = np.ones((88,120)).astype(np.uint8) * 255
+        for frame in range(0,mov.shape[2]):
+            
+            nextFrame = mov[:,:,frame]
+            maxVal = nextFrame.max()
+            nextFrame = (nextFrame/maxVal*255).astype(np.uint8)
+            rgb_image = np.array([nextFrame]*3).transpose(1,2,0)
+
+            #my_fake_rgb_image = np.array([all_maskedges]*3 + [zeros]).transpose(1,2,0)
+            #my_fake_rgb_image = np.array([nextFrame]*3 + [zeros]).transpose(1,2,0)
+            my_fake_rgb_image = np.array([nextFrame]*3 + [all_maskedges]).transpose(1,2,0)
+
+            #im.set_data(rgb_image)
+            #im.set_data(my_fake_rgb_image)
+            self.result.append(my_fake_rgb_image)
+            #plt.pause(0.02)
+        #plt.show()
+        self.result = np.array(self.result)
+        self.result = self.result.transpose(0,2,1,3)
+   
+        print(self.result.shape)
+
 
         print(self.GTon)
         print("Min,max", self.img2.quickMinMax())
 
-    def GTtempon(self):
+    def GTtempon(self):   #NEED TO FIX THIS NOW
         print("GT Masks Temporarily On")
         if self.TempOn == False: 
-            YST11_temp_data = scipy.io.loadmat('C:/Users/sungg/Downloads/YST11_temp_data.mat')
-            spatial_weights = YST11_temp_data["spatial_weights"].copy()
-            temp_weights = YST11_temp_data["temp_weights"].copy()
-            temp_weights_bin = YST11_temp_data["temp_weights_bin"].copy()
+            
+            full_vid_data = scipy.io.loadmat('C:/Users/sungg/Downloads/YST11_temp_data.mat')
+            spatial_weights = full_vid_data["spatial_weights"].copy()
+            temp_weights = full_vid_data["temp_weights"].copy()
+            temp_weights_bin = full_vid_data["temp_weights_bin"].copy()
 
             A = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/YST_part11.h5')['mov'][:].transpose((2,1,0))
             keys1 = list(A)
@@ -578,6 +656,30 @@ class Main(QMainWindow):
         #self.data2[self.data2 < -2] = -2
         #self.data2[self.data2 > 8] = 8
     
+    def loadMaskFunc(self):
+        self.userMaskLoc, dummy = QFileDialog.getOpenFileName(self, "Load Mask")   
+        print("The mask file location is:", self.userMaskLoc)
+
+        self.userMaskLoc = str(self.userMaskLoc)
+        self.userMacLoc_components = self.userMaskLoc.split('/')
+        
+        self.userMaskName = self.userMacLoc_components[-1].rsplit('.', -1)  #Obtain actual file name
+
+        #YST11_temp_data = scipy.io.loadmat(userMaskLoc)
+        #self.loadMaskLabel.setText(self.userMaskLoc[0])
+        maskLabel = QMessageBox()
+        maskLabel.setWindowTitle("SUNS GUI")
+        maskLabel.setText(self.userMaskName[0] + ' has been loaded')
+        maskLabel.setIcon(QMessageBox.Information)
+        x = maskLabel.exec_()
+
+        settings.myList['GTpred'] = True
+        self.checkbox.setEnabled(True)
+        self.checkbox_temp.setEnabled(True)
+        
+
+        
+
     def open_new_dialog(self):  #Opens the pop-up window
         self.nd = NewDialog(self)
         self.nd.show()
@@ -594,9 +696,9 @@ class NewDialog(QMainWindow):
             #self.setGeometry(100, 100, 1700, 600)       
         self.setGeometry(2250, 500, 850, 600) 
         self.setFixedSize(850, 600)
- 
-        #parent.setWindowTitle("Testing")    
 
+        #parent.setWindowTitle("Testing")    
+        
         #%% Widgets
             # creating a widget object
         widget = QWidget()
@@ -639,54 +741,54 @@ class NewDialog(QMainWindow):
 
         self.minAreaLabel = QLabel("Min Area:")
         self.minAreaLabel.setFixedWidth(150)
-        self.minAreaVal = QLineEdit(placeholderText = "--")
+        self.minAreaVal = QLineEdit('34.0')
         #self.minAreaVal.setMaximumWidth(240)
         self.minAreaVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.avrgAreaLabel = QLabel("Average Area:")
-        self.avrgAreaVal = QLineEdit(placeholderText = "--")
+        self.avrgAreaVal = QLineEdit('100.0')
         #self.minAreaVal.setMaximumWidth(240)
         self.avrgAreaVal.setFixedWidth(150)
 
         self.threshpmapLabel = QLabel("Thresh Pmap:")
-        self.threshpmapVal = QLineEdit(placeholderText = "--")
+        self.threshpmapVal = QLineEdit('130')
         #self.minAreaVal.setMaximumWidth(240)
         self.threshpmapVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.threshmaskLabel = QLabel("Thresh Mask:")
-        self.threshmaskVal = QLineEdit(placeholderText = "--")
+        self.threshmaskVal = QLineEdit('0.5')
         #self.minAreaVal.setMaximumWidth(240)
         self.threshmaskVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.threshcom0Label = QLabel("COM Max:")
-        self.threshcom0Val = QLineEdit(placeholderText = "--")
+        self.threshcom0Val = QLineEdit('1.5')
         #self.minAreaVal.setMaximumWidth(240)
         self.threshcom0Val.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.threshcomLabel = QLabel("COM Min:")
-        self.threshcomVal = QLineEdit(placeholderText = "--")
+        self.threshcomVal = QLineEdit('3.0')
         #self.minAreaVal.setMaximumWidth(240)
         self.threshcomVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.threshiouLabel = QLabel("Thresh IOU:")
-        self.threshiouVal = QLineEdit(placeholderText = "--")
+        self.threshiouVal = QLineEdit('0.5')
         #self.minAreaVal.setMaximumWidth(240)
         self.threshiouVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.threshconsumeLabel = QLabel("Thresh Cons:")
-        self.threshconsumeVal = QLineEdit(placeholderText = "--")
+        self.threshconsumeVal = QLineEdit('0.75')
         #self.minAreaVal.setMaximumWidth(240)
         self.threshconsumeVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
 
         self.consLabel = QLabel("Cons:")
-        self.consVal = QLineEdit(placeholderText = "--")
+        self.consVal = QLineEdit('3')
         #self.minAreaVal.setMaximumWidth(240)
         self.consVal.setFixedWidth(150)
         #self.minAreaVal.returnPressed.connect(self.setSNR)
@@ -825,7 +927,7 @@ class NewDialog(QMainWindow):
         
         #------------Obtained from demo_test_batch.py 
 
-        
+        """
         self.minAreaVal.setText(str(self.Params_post['minArea']))
         self.avrgAreaVal.setText(str(self.Params_post['avgArea']))
         self.threshpmapVal.setText(str(self.Params_post['thresh_pmap']))
@@ -835,7 +937,8 @@ class NewDialog(QMainWindow):
         self.threshiouVal.setText(str(self.Params_post['thresh_IOU']))
         self.threshconsumeVal.setText(str(self.Params_post['thresh_consume']))
         self.consVal.setText(str(self.Params_post['cons']))
-        
+
+        """
         print(type(self.Params_post['minArea']))
         print(type(self.Params_post['avgArea']))
         print(type(self.Params_post['thresh_pmap']))
@@ -849,23 +952,23 @@ class NewDialog(QMainWindow):
 
 
 
-
-
-
+        """
         post_Message = QMessageBox()
         post_Message.setWindowTitle("SUNS GUI")
         post_Message.setText("Post-Processing parameters automatically set")
         post_Message.setIcon(QMessageBox.Information)
         x = post_Message.exec_()
         print("Post-Processing Parameters are:", self.Params_post)
-
+        """
 
     def import_hyper(self):
         print('Import_hyper')
         print(str(settings.myList['video_name']))
 
-    def get_Masks(self):
+    def get_Masks(self, parent):
         print("Getting Masks")
+        settings.myList['GTpred'] = True
+        print("State of self.GTpred", settings.myList['GTpred'])
         
 
         os.chdir("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo")
@@ -915,6 +1018,7 @@ class NewDialog(QMainWindow):
         self.Params_post['thresh_consume'] = float(self.threshconsumeVal.text())
         self.Params_post['cons'] = int(self.consVal.text())
 
+        print("The post-processing parameters:", self.Params_post)
         Exp_ID = str(settings.myList['video_name'])
         print(Exp_ID)
 
@@ -937,13 +1041,19 @@ class NewDialog(QMainWindow):
         print(type(self.Params_post['thresh_IOU']))
         print(type(self.Params_post['thresh_consume']))
         print(type(self.Params_post['cons']))
-    
+
+        del p
         del Masks
         del Masks_2
         del times_active
         del time_total 
         del time_frame
 
+        gen_Message = QMessageBox()
+        gen_Message.setWindowTitle("SUNS GUI")
+        gen_Message.setText("GT Mask Predictions have been generated")
+        gen_Message.setIcon(QMessageBox.Information)
+        x = gen_Message.exec_()
 
         
         
@@ -1001,7 +1111,12 @@ if __name__ == '__main__':
         i += 1
     result = np.array(all_GT_edges_stack)
     """
+
+
+
+    
     # Alpha Channel for GT Mask
+
     YST11_temp_data = scipy.io.loadmat('C:/Users/sungg/Downloads/YST11_temp_data.mat')
     spatial_weights = YST11_temp_data["spatial_weights"].copy()
     maskedges = spatial_weights
@@ -1052,6 +1167,14 @@ if __name__ == '__main__':
     #plt.show()
     result = np.array(result)
     result = result.transpose(0,2,1,3)
+    
+
+
+
+
+
+
+
 
 
     """
@@ -1061,6 +1184,7 @@ if __name__ == '__main__':
         
     result = np.array(result)
     print("MaskEdges shape:", result.shape)
+
     """
 
 
