@@ -4,6 +4,8 @@ from PyQt5.QtCore import Qt, pyqtSignal, QT_VERSION_STR
 # importing system
 import sys
 sys.path.append('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS')
+from suns.run_suns import suns_batch
+import multiprocessing as mp
 #from suns.PreProcessing.preprocessing_functions import preprocess_video
 #from demo.train_1_test_3.demo_train_CNN_params_1to3 import *
 import demo
@@ -462,9 +464,9 @@ class Main(QMainWindow):
             settings.myList['video_name'] = self.inputVideo[0]
             print("The video being pre-processed is: ", self.inputVideo[0])
 
-            os.chdir('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_1_test_3')
+            os.chdir('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_3_test_1')
             #WILL NEED TO EDIT THIS IN THE FUTURE
-            with open("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_1_test_3/demo_train_CNN_params_1to3.py") as f:
+            with open("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_3_test_1/demo_train_CNN_params_GUI.py") as f:
                 exec(f.read())
 
             #Load data from global variable
@@ -777,7 +779,7 @@ class NewDialog(QMainWindow):
         #------------Obtained from demo_test_batch.py 
 
         #filename_CNN = os.path.join(weights_path, 'Model_CV{}.h5'.format(CV)) # The path of the CNN model.
-        filename_CNN = self.modelName
+        self.filename_CNN = self.modelNameLoc
         # If you used cross_validation == 'use_all' in training, you need to change the "CV" in "format(CV)"
         # to the number of tranining videos used. 
         
@@ -787,20 +789,21 @@ class NewDialog(QMainWindow):
         print("Current Directory is:", cwd)
 
         
-        dir_video = os.getcwd() + '/data/'
-        print("Directory of data:", dir_video)
-        dir_parent = os.path.join(dir_video, 'noSF')
-        dir_params = os.path.join(dir_parent, 'output_masks')
-        print(dir_params)
+        self.dir_video = os.getcwd() + '/data'
+        print("Directory of data:", self.dir_video)
+        self.dir_parent = os.path.join(self.dir_video, 'noSF')
+        self.dir_output = os.path.join(self.dir_parent, 'output_masks') # folder to save the segmented masks and the performance scores
+        self.dir_params = os.path.join(self.dir_parent, 'output_masks')
+        print(self.dir_params)
         
         self.CV = self.modelName[0][8]  #NOTE: Must not change the name of the models
         print("Self.CV is:", self.CV)
-        Optimization_Info = loadmat(os.path.join(dir_params, 'Optimization_Info_{}.mat'.format(self.CV)))
+        Optimization_Info = loadmat(os.path.join(self.dir_params, 'Optimization_Info_{}.mat'.format(self.CV)))
         # If you used cross_validation == 'use_all' in training, you need to change the "CV" in "format(CV)"
         # to the number of tranining videos used. 
         Params_post_mat = Optimization_Info['Params'][0]
         # dictionary of all optimized post-processing parameters.
-        Params_post={
+        self.Params_post={
             # minimum area of a neuron (unit: pixels).
             'minArea': Params_post_mat['minArea'][0][0,0], 
             # average area of a typical neuron (unit: pixels) 
@@ -820,20 +823,28 @@ class NewDialog(QMainWindow):
             # minimum consecutive number of frames of active neurons
             'cons':Params_post_mat['cons'][0][0,0]}
         
+        #------------Obtained from demo_test_batch.py 
 
-        self.minAreaVal.setText(str(Params_post['minArea']))
-        self.avrgAreaVal.setText(str(Params_post['avgArea']))
-        self.threshpmapVal.setText(str(Params_post['thresh_pmap']))
-        self.threshmaskVal.setText(str(Params_post['thresh_mask']))
-        self.threshcom0Val.setText(str(Params_post['thresh_COM0']))
-        self.threshcomVal.setText(str(Params_post['thresh_COM']))
-        self.threshiouVal.setText(str(Params_post['thresh_IOU']))
-        self.threshconsumeVal.setText(str(Params_post['thresh_consume']))
-        self.consVal.setText(str(Params_post['cons']))
         
-
-
-
+        self.minAreaVal.setText(str(self.Params_post['minArea']))
+        self.avrgAreaVal.setText(str(self.Params_post['avgArea']))
+        self.threshpmapVal.setText(str(self.Params_post['thresh_pmap']))
+        self.threshmaskVal.setText(str(self.Params_post['thresh_mask']))
+        self.threshcom0Val.setText(str(self.Params_post['thresh_COM0']))
+        self.threshcomVal.setText(str(self.Params_post['thresh_COM']))
+        self.threshiouVal.setText(str(self.Params_post['thresh_IOU']))
+        self.threshconsumeVal.setText(str(self.Params_post['thresh_consume']))
+        self.consVal.setText(str(self.Params_post['cons']))
+        
+        print(type(self.Params_post['minArea']))
+        print(type(self.Params_post['avgArea']))
+        print(type(self.Params_post['thresh_pmap']))
+        print(type(self.Params_post['thresh_mask']))
+        print(type(self.Params_post['thresh_COM0']))
+        print(type(self.Params_post['thresh_COM']))
+        print(type(self.Params_post['thresh_IOU']))
+        print(type(self.Params_post['thresh_consume']))
+        print(type(self.Params_post['cons']))
 
 
 
@@ -846,14 +857,96 @@ class NewDialog(QMainWindow):
         post_Message.setText("Post-Processing parameters automatically set")
         post_Message.setIcon(QMessageBox.Information)
         x = post_Message.exec_()
-        print("Post-Processing Parameters are:", Params_post)
+        print("Post-Processing Parameters are:", self.Params_post)
 
 
     def import_hyper(self):
         print('Import_hyper')
+        print(str(settings.myList['video_name']))
 
     def get_Masks(self):
         print("Getting Masks")
+        
+
+        os.chdir("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo")
+
+        #------------Obtained from demo_test_batch.py 
+        #Exp_ID is the pre-processed test video 
+
+        # %% set pre-processing parameters
+        rate_hz = 10
+        Mag = 6/8
+        gauss_filt_size = 50*Mag # standard deviation of the spatial Gaussian filter in pixels
+        num_median_approx = 1000 # number of frames used to caluclate median and median-based standard deviation
+        filename_TF_template = os.getcwd() + '/YST_spike_tempolate.h5' # File name storing the temporal filter kernel
+        h5f = h5py.File(filename_TF_template,'r')
+        Poisson_filt = np.array(h5f['filter_tempolate']).squeeze().astype('float32')
+        h5f.close()
+        Poisson_filt = Poisson_filt[Poisson_filt>np.exp(-1)] # temporal filter kernel
+        Poisson_filt = Poisson_filt/Poisson_filt.sum()
+
+        # %% Set processing options
+        useSF=False # True if spatial filtering is used in pre-processing.
+        useTF=True # True if temporal filtering is used in pre-processing.
+        useSNR=True # True if pixel-by-pixel SNR normalization filtering is used in pre-processing.
+        med_subtract=False # True if the spatial median of every frame is subtracted before temporal filtering.
+            # Can only be used when spatial filtering is not used. 
+        prealloc=True # True if pre-allocate memory space for large variables in pre-processing. 
+                # Achieve faster speed at the cost of higher memory occupation.
+        batch_size_eval = 200 # batch size in CNN inference
+        useWT=False # True if using additional watershed
+        display=True # True if display information about running time 
+            # dictionary of pre-processing parameters
+        self.Params_pre = {'gauss_filt_size':gauss_filt_size, 'num_median_approx':num_median_approx, 
+            'Poisson_filt': Poisson_filt}
+        
+        p = mp.Pool()
+
+        #Set the Params_post variable to whatever is entered into text boxes
+        
+        
+        self.Params_post['minArea'] = float(self.minAreaVal.text())
+        self.Params_post['avgArea'] = float(self.avrgAreaVal.text())
+        self.Params_post['thresh_pmap'] = int(self.threshpmapVal.text())
+        self.Params_post['thresh_mask'] = float(self.threshmaskVal.text())
+        self.Params_post['thresh_COM0'] = float(self.threshcom0Val.text())
+        self.Params_post['thresh_COM'] = float(self.threshcomVal.text())
+        self.Params_post['thresh_IOU'] = float(self.threshiouVal.text())
+        self.Params_post['thresh_consume'] = float(self.threshconsumeVal.text())
+        self.Params_post['cons'] = int(self.consVal.text())
+
+        Exp_ID = str(settings.myList['video_name'])
+        print(Exp_ID)
+
+        print("self.fileName_CNN is:", self.filename_CNN)
+        
+        
+        Masks, Masks_2, times_active, time_total, time_frame = suns_batch(
+            self.dir_video, Exp_ID, self.filename_CNN, self.Params_pre, self.Params_post, batch_size_eval, \
+            useSF=useSF, useTF=useTF, useSNR=useSNR, med_subtract=med_subtract, \
+            useWT=useWT, prealloc=prealloc, display=display, p=p)
+        savemat(os.path.join(self.dir_output, 'Output_Masks_{}.mat'.format(Exp_ID)), \
+            {'Masks':Masks, 'times_active':times_active}, do_compression=True)
+        
+        print(type(self.Params_post['minArea']))
+        print(type(self.Params_post['avgArea']))
+        print(type(self.Params_post['thresh_pmap']))
+        print(type(self.Params_post['thresh_mask']))
+        print(type(self.Params_post['thresh_COM0']))
+        print(type(self.Params_post['thresh_COM']))
+        print(type(self.Params_post['thresh_IOU']))
+        print(type(self.Params_post['thresh_consume']))
+        print(type(self.Params_post['cons']))
+    
+        del Masks
+        del Masks_2
+        del times_active
+        del time_total 
+        del time_frame
+
+
+        
+        
 
 
 
