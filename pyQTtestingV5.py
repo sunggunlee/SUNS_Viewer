@@ -624,11 +624,22 @@ class Main(QMainWindow):
     def setSNR(self):   #Sets the min and max SNR value for each pixel 
         self.SNRvalues = self.SNRminmax.text()
         print(self.SNRvalues)
+        print(self.data2.shape)
         try:
             SNRvals = [int(x) for x in self.SNRvalues.split(',')]
             print(SNRvals)
-            self.data2[self.data2<SNRvals[0]] = SNRvals[0]
-            self.data2[self.data2>SNRvals[1]] = SNRvals[1]
+            min_val_scale = SNRvals[0]
+            max_val_scale = SNRvals[1]
+            for frame in range(0,self.data2.shape[0]):
+                
+                min_val_data = self.data2[frame,:,:].min()
+                max_val_data = self.data2[frame,:,:].max()
+
+                self.normalized = ((self.data2[frame,:,:]-min_val_data) / (max_val_data-min_val_data)) * (max_val_scale-min_val_scale) + min_val_scale
+                self.data2[frame,:,:] = self.normalized
+            #self.data2[self.data2<SNRvals[0]] = SNRvals[0]
+            #self.data2[self.data2>SNRvals[1]] = SNRvals[1]
+            
             line_success = QMessageBox()
             line_success.setWindowTitle("SUNS GUI")
             line_success.setText("SNR thresholds applied")
@@ -1029,8 +1040,8 @@ class NewDialog(QMainWindow):
             self.dir_video, Exp_ID, self.filename_CNN, self.Params_pre, self.Params_post, batch_size_eval, \
             useSF=useSF, useTF=useTF, useSNR=useSNR, med_subtract=med_subtract, \
             useWT=useWT, prealloc=prealloc, display=display, p=p)
-        savemat(os.path.join(self.dir_output, 'Output_Masks_{}.mat'.format(Exp_ID)), \
-            {'Masks':Masks, 'times_active':times_active}, do_compression=True)
+        #savemat(os.path.join(self.dir_output, 'Output_Masks_{}.mat'.format(Exp_ID)), \
+            #{'Masks':Masks, 'times_active':times_active}, do_compression=True)
         
         print(type(self.Params_post['minArea']))
         print(type(self.Params_post['avgArea']))
@@ -1042,16 +1053,24 @@ class NewDialog(QMainWindow):
         print(type(self.Params_post['thresh_consume']))
         print(type(self.Params_post['cons']))
 
-        del p
-        del Masks
-        del Masks_2
-        del times_active
-        del time_total 
-        del time_frame
+
+        filename, _ = QFileDialog.getSaveFileName(self, "Save output mask file", "", "MATLAB Data (*.mat)")
+        
+        maskSaveComponents = filename.split('/')
+        
+        maskSave = maskSaveComponents[-1].rsplit('.', -1)  #Obtain actual file name
+        """print(maskSaveComponents[0:-2])
+        print(maskSave[0])
+        if filename:
+            print(filename)
+            print(_)"""
+        maskSavePath = '/'.join(maskSaveComponents[0:-1])
+        savemat(os.path.join(maskSavePath, maskSave[0] + '.mat'), \
+            {'Masks':Masks, 'times_active':times_active}, do_compression=True)
 
         gen_Message = QMessageBox()
         gen_Message.setWindowTitle("SUNS GUI")
-        gen_Message.setText("GT Mask Predictions have been generated")
+        gen_Message.setText("GT Mask Predictions have been generated and saved.")
         gen_Message.setIcon(QMessageBox.Information)
         x = gen_Message.exec_()
 
