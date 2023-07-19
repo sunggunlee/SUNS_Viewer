@@ -1037,6 +1037,10 @@ class NewDialog(QMainWindow):
             x = param_error_msg.exec_()
         except KeyError:     # If a file that is not in the format of original Optimization.mat is imported 
             # NEED TO EDIT
+            self.Params_post={'minArea': Optimization_Info['minArea'][0][0] }
+            print(self.Params_post)
+                    # minimum area of a neuron (unit: pixels).
+                  
 
 
     def get_Masks(self, parent):
