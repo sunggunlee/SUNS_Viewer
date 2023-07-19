@@ -737,6 +737,8 @@ class NewDialog(QMainWindow):
         self.genMasks.clicked.connect(self.get_Masks)
         self.genMasks.setFixedWidth(320)
         self.genMasks.setFixedHeight(100)
+        self.genMasks.setEnabled(False)
+
 
         myFont= QFont()
         myFont.setBold(True)
@@ -960,6 +962,9 @@ class NewDialog(QMainWindow):
         print(type(self.Params_post['thresh_consume']))
         print(type(self.Params_post['cons']))
 
+        self.genMasks.setEnabled(True)
+
+
 
 
 
@@ -975,6 +980,64 @@ class NewDialog(QMainWindow):
     def import_hyper(self):
         print('Import_hyper')
         print(str(settings.myList['video_name']))
+
+        hyperParamLoc, dummy = QFileDialog.getOpenFileName(self, "Open hyperparameter file")   
+        self.hyperParamLoc = str(hyperParamLoc)
+
+        self.hyperParamLoc_components = self.hyperParamLoc.split('/')
+        
+        self.hyperParamName = self.hyperParamLoc_components[-1].rsplit('.', -1)  #Obtain actual file name
+        print(self.hyperParamName[0]) 
+        print(hyperParamLoc)
+        
+        self.hyperParamPath = '/'.join(self.hyperParamLoc_components[0:-1])
+        print(self.hyperParamPath)
+        Optimization_Info = loadmat(os.path.join(self.hyperParamPath, self.hyperParamName[0] + '.mat'))
+
+        try: 
+            Params_post_mat = Optimization_Info['Params'][0]
+            # dictionary of all optimized post-processing parameters.
+            self.Params_post={
+                # minimum area of a neuron (unit: pixels).
+                'minArea': Params_post_mat['minArea'][0][0,0], 
+                # average area of a typical neuron (unit: pixels) 
+                'avgArea': Params_post_mat['avgArea'][0][0,0],
+                # uint8 threshould of probablity map (uint8 variable, = float probablity * 256 - 1)
+                'thresh_pmap': Params_post_mat['thresh_pmap'][0][0,0], 
+                # values higher than "thresh_mask" times the maximum value of the mask are set to one.
+                'thresh_mask': Params_post_mat['thresh_mask'][0][0,0], 
+                # maximum COM distance of two masks to be considered the same neuron in the initial merging (unit: pixels)
+                'thresh_COM0': Params_post_mat['thresh_COM0'][0][0,0], 
+                # maximum COM distance of two masks to be considered the same neuron (unit: pixels)
+                'thresh_COM': Params_post_mat['thresh_COM'][0][0,0], 
+                # minimum IoU of two masks to be considered the same neuron
+                'thresh_IOU': Params_post_mat['thresh_IOU'][0][0,0], 
+                # minimum consume ratio of two masks to be considered the same neuron
+                'thresh_consume': Params_post_mat['thresh_consume'][0][0,0], 
+                # minimum consecutive number of frames of active neurons
+                'cons':Params_post_mat['cons'][0][0,0]}
+            
+            self.minAreaVal.setText(str(self.Params_post['minArea']))
+            self.avrgAreaVal.setText(str(self.Params_post['avgArea']))
+            self.threshpmapVal.setText(str(self.Params_post['thresh_pmap']))
+            self.threshmaskVal.setText(str(self.Params_post['thresh_mask']))
+            self.threshcom0Val.setText(str(self.Params_post['thresh_COM0']))
+            self.threshcomVal.setText(str(self.Params_post['thresh_COM']))
+            self.threshiouVal.setText(str(self.Params_post['thresh_IOU']))
+            self.threshconsumeVal.setText(str(self.Params_post['thresh_consume']))
+            self.consVal.setText(str(self.Params_post['cons']))
+            
+            print(self.Params_post)
+        except FileNotFoundError:
+            print("Please import a .mat file with the desired hyperparameters")
+            param_error_msg = QMessageBox()
+            param_error_msg.setWindowTitle("SUNS GUI")
+            param_error_msg.setText("Please import a .mat file with the desired hyperparameters")
+            param_error_msg.setIcon(QMessageBox.Critical)
+            x = param_error_msg.exec_()
+        except KeyError:     # If a file that is not in the format of original Optimization.mat is imported 
+            # NEED TO EDIT
+
 
     def get_Masks(self, parent):
         print("Getting Masks")
@@ -1017,8 +1080,6 @@ class NewDialog(QMainWindow):
         p = mp.Pool()
 
         #Set the Params_post variable to whatever is entered into text boxes
-        
-        
         self.Params_post['minArea'] = float(self.minAreaVal.text())
         self.Params_post['avgArea'] = float(self.avrgAreaVal.text())
         self.Params_post['thresh_pmap'] = int(self.threshpmapVal.text())
