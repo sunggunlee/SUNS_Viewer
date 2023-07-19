@@ -305,7 +305,7 @@ class Main(QMainWindow):
             self.img3.setImage(self.result[self.i])
             #self.img3.setOpacity(0.2)
         if self.TempOn == True: 
-            self.img4.setImage(self.tempOnVid[:,:,self.i])
+            self.img4.setImage(self.tempOnVid[self.i])
 
             self.img4.setOpacity(0.4)
             #self.img.setOpts
@@ -334,7 +334,7 @@ class Main(QMainWindow):
              
     def play(self):
         print("Pressed")
-        print("Min,max", self.img2.quickMinMax())
+        #print("Min,max", self.img2.quickMinMax())
 
         if self.on == True:
             self.on = False
@@ -385,7 +385,7 @@ class Main(QMainWindow):
         all_maskedges[all_maskedges == 2] = 0
 
         all_maskedges = (all_maskedges*255).astype(np.uint8)
-        all_maskedges[all_maskedges == 0] = 40   #adjusts the brightness of edge neurons 
+        all_maskedges[all_maskedges == 0] = 100   #adjusts the brightness of edge neurons  higher is dimmer
 
 
         hf_in = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/YST_part11.h5', 'r')
@@ -428,96 +428,46 @@ class Main(QMainWindow):
     def GTtempon(self):   #NEED TO FIX THIS NOW
         print("GT Masks Temporarily On")
         if self.TempOn == False: 
-            
-            full_vid_data = scipy.io.loadmat('C:/Users/sungg/Downloads/YST11_temp_data.mat')
-            spatial_weights = full_vid_data["spatial_weights"].copy()
-            temp_weights = full_vid_data["temp_weights"].copy()
-            temp_weights_bin = full_vid_data["temp_weights_bin"].copy()
 
-            A = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/YST_part11.h5')['mov'][:].transpose((2,1,0))
-            keys1 = list(A)
+            #YST_full = scipy.io.loadmat('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/data/noSF/output_masks/Output_Masks_YST_part22.mat')
+            YST_full = scipy.io.loadmat(self.userMaskLoc)
+            #Original Loaded Video
+            #A = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/YST_part11.h5')['mov'][:].transpose((2,1,0))
+            #keys1 = list(A)    #NEED TO CHANGE
 
-            temp_thresholds = np.zeros((temp_weights.shape[1],1))
+            spatial_weights  = YST_full['Masks'].transpose((2,1,0))
+            spatial_weights = np.uint8(spatial_weights > 0.2)
 
-            for i in range(0,temp_weights.shape[1]):  #iterating through each neuron of 108
-                tempinds = np.where(temp_weights[:,i] > 0)[0]
-                temp_thresholds[i,0] = np.median(temp_weights[tempinds,i] + 3*np.std(temp_weights[tempinds,i]))
-
-            maskedges = spatial_weights
-            #img_gray = cv2.cvtColor(spatial_weights, cv2.COLOR_BGR2GRAY)
-            a = np.uint8(spatial_weights > 0.2)
-
-            for i in range(0,maskedges.shape[2]):
+            maskedges = np.zeros((spatial_weights.shape[0], spatial_weights.shape[1], spatial_weights.shape[2]))
+            for i in range(0,spatial_weights.shape[2]):
                 #spatial_weight_seg = cv2.convertScaleAbs(spatial_weights[:,:,i])
-                maskedges[:,:,i] = cv2.Canny(a[:,:,i], 0.1, 0.9)
-                
-            zeroimage = np.zeros((maskedges.shape[0], maskedges.shape[1]))
-            #medimage = np.zeros((A.shape[0], A.shape[1]))
-            #stdimage = np.zeros((A.shape[0], A.shape[1]))
+                maskedges[:,:,i] = cv2.Canny(spatial_weights[:,:,i], 0.1, 0.9)
 
-            """
-            for row in range(0,A.shape[0]):
-                for column in range(0,A.shape[1]):
-                    med_value = np.median(A[row,column,:])
-                    medimage[row,column] = med_value
-                    
-                    std_value = np.std(A[row,column,:])
-                    stdimage[row,column] = std_value
-                    """
-            #%%
-            """
-            Final_A = np.zeros((A.shape[0], A.shape[1], 3000))
-            for i in range(0,A.shape[2]):
-                Final_A[:,:,i] = A[:,:,i] - medimage/stdimage  #Just like the original video
+            all_maskedges = np.zeros((maskedges.shape[0], maskedges.shape[1]))
+            for neuron in range(0,maskedges.shape[2]):
+                all_maskedges += maskedges[:,:,neuron]
+                
+            #plt.imshow(maskedges[:,:,1])
 
-            """
-            """
-            im=plt.imshow(Final_A[:,:,0], cmap='gray')
-            for frame in range(0,Final_A.shape[2]):
-                im.set_data(Final_A[:,:,frame])
-                
-                
-                tempmask = np.zeros((maskedges.shape[0], maskedges.shape[1]))
-                for j in range(0,maskedges.shape[2]):
-                    if temp_weights[i,j] > temp_thresholds[j]:
-                        temp_weights_bin[i,j] = 1
-                        tempmask = tempmask + maskedges[:,:,j]
-                tempmask[tempmask > 1] = 1
-                h = plt.imshow()
-                        
-                plt.pause(0.02)
-            plt.show()
-            """
-            #im=plt.imshow(Final_A[:,:,0], cmap='gray')
-            #im = plt.imshow(zeroimage, cmap = 'gray')
-            self.tempOnVid = []
-            for frame in range(0,self.data.shape[0]):
-                #temp_video = [zeroimage]
+            temp_data = YST_full['times_active'][0]
 
-                #im.set_data(Final_A[:,:,frame])
-                
-                
-                tempmask = np.zeros((maskedges.shape[0], maskedges.shape[1]))
-                for j in range(0,maskedges.shape[2]):
-                    if temp_weights[frame,j] > temp_thresholds[j]:
-                        temp_weights_bin[frame,j] = 1
-                        tempmask = tempmask + maskedges[:,:,j]
-                        
-                self.tempOnVid.append(tempmask)
-                tempmask[tempmask > 1] = 1
-                #temp_video.append(tempmask)
-                #temp_video.append(zeroimage)
-                #im.set_data(tempmask)
-                #temp_video = np.array(temp_video)
-                
-                #im.set_data(temp_video)
-                        
-                #plt.pause(0.02)
+            zero_template = np.zeros((self.data.shape[2], self.data.shape[1], self.data.shape[0]))
 
-            self.tempOnVid = np.array(self.tempOnVid).transpose(2,1,0)
+            for num_neuron in range(0, temp_data.shape[0]):
+                for frame in temp_data[num_neuron][0]:
+                    zero_template[:,:,frame] += maskedges[:,:,num_neuron]
 
-            self.tempOnVid = np.array(self.tempOnVid)
+            #self.tempOnVid = np.array(zero_template).transpose(2,1,0)
+
+            self.tempOnVid = np.array(zero_template.transpose(2,1,0))
+            print(self.tempOnVid.shape)
+            print(self.data.shape)
             self.TempOn = True
+
+
+            #---------------------------------#
+            
+            
         else: 
             self.TempOn = False
             self.img4.clear()
