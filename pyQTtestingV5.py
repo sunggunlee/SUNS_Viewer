@@ -75,11 +75,12 @@ class Main(QMainWindow):
         #Play/Pause Button
         self.preProcess = QPushButton('Pre-Process Video')
         self.preProcess.setEnabled(True)
-        self.preProcess.clicked.connect(self.pre_process)
+        #self.preProcess.clicked.connect(self.pre_process)
+        self.preProcess.clicked.connect(self.open_pre_process)
 
         self.cellSeg = QPushButton('Cell Segmentation')
         self.cellSeg.setEnabled(True)
-        self.cellSeg.clicked.connect(self.open_new_dialog)
+        self.cellSeg.clicked.connect(self.open_cell_seg)
 
         self.loadMask = QPushButton("Load Masks")
         self.loadMask.setEnabled(True)
@@ -550,7 +551,6 @@ class Main(QMainWindow):
             #Load data from global variable
             #self.data2 = settings.myData[0]
             self.data2 = settings.myData['preprocess_data']
-            
             self.layout.addWidget(self.preVidLabel,3,2,alignment=Qt.AlignmentFlag.AlignCenter)
             self.img2.setImage(self.data2[self.i])
 
@@ -688,24 +688,175 @@ class Main(QMainWindow):
         self.checkbox.setEnabled(True)
         self.checkbox_temp.setEnabled(True)
         
-
-        
-
-    def open_new_dialog(self):  #Opens the pop-up window
-        self.nd = NewDialog(self)
+    def open_cell_seg(self):  #Opens the pop-up window
+        self.nd = Cell_Seg_Dialog(self)
         self.nd.show()
+    
+    def open_pre_process(self):
+        self.pd = Pre_Process_Dialog(self)
+        self.pd.show()
   
 
-
-class NewDialog(QMainWindow):
+class Pre_Process_Dialog(QMainWindow):
     def __init__(self, parent):
-        super(NewDialog, self).__init__(parent)
+        super(Pre_Process_Dialog, self).__init__(parent)
+        self.parent = parent
+        self.setWindowTitle("SUNS GUI: Pre-Process")
+        self.setGeometry(2250, 500, 850, 600) 
+        self.setFixedSize(850, 600)
+        widget = QWidget()
+
+        myFont= QFont()
+        myFont.setBold(True)
+
+        #self.selectedModel = QLabel("No Model Selected")
+        self.preLabel = QLabel()
+        self.preLabel.setText("Pre-Process Parameters")
+        self.preLabel.setFont(myFont)
+
+
+        self.preprocessButton = QPushButton('Preprocess')
+        self.preprocessButton.setEnabled(True)
+        self.preprocessButton.clicked.connect(self.pre_process_start)
+        self.preprocessButton.setFixedWidth(500) # originally 320
+        self.preprocessButton.setFixedHeight(100)
+
+        self.gaussSize = QLineEdit('37.5') #50*Mag (Mag = 6/8)
+        self.gaussSize.setFixedWidth(100)
+        self.gaussSize_Label = QLabel("Gauss Size:")
+
+        self.numMedian = QLineEdit('1000') #50*Mag (Mag = 6/8)
+        self.numMedian.setFixedWidth(100)
+        self.numMedian_Label = QLabel("Num Median:")
+        #self.numMedian_Label.setFixedWidth(300)
+
+        self.defaultKernel = QRadioButton("Use default temporal filter kernel")
+        self.defaultKernel.setChecked(True)
+        self.expKernel = QRadioButton("Use single exponential decay function")
+
+
+        self.useSF = QCheckBox("useSF")
+        self.useTF = QCheckBox("useTF")
+        self.useTF.setChecked(True)
+        self.useSNR = QCheckBox("useSNR")
+        self.useSNR.setChecked(True)
+        self.med_subtract = QCheckBox("med_subtract")
+        self.prealloc = QCheckBox("prealloc")
+        self.useWT = QCheckBox("useWT")
+        self.load_exist = QCheckBox("load_exist")
+        self.use_validation = QCheckBox("use_validation")
+        self.use_validation.setChecked(True)
+        self.useMP = QCheckBox("useMP")
+        self.useMP.setChecked(True)
+        self.BATCH_SIZE = QLineEdit('20')
+        #self.minAreaVal.setMaximumWidth(240)
+        self.BATCH_SIZE_Label = QLabel("Batch Size:")
+        self.BATCH_SIZE.setFixedWidth(150)
+
+        # Layouts
+        self.layout = QGridLayout()
+
+        self.Vlayout0 = QVBoxLayout()
+        self.Vlayout1 = QVBoxLayout()
+
+        self.HlayoutL1 = QHBoxLayout()
+        self.HlayoutL2 = QHBoxLayout()
+        #self.HlayoutL3 = QHBoxLayout()
+
+        self.HlayoutR = QHBoxLayout()
+
+        widget.setLayout(self.layout)
+        self.layout.addLayout(self.Vlayout0, 0,0)
+        self.Vlayout0.addWidget(self.preLabel, alignment = (Qt.AlignmentFlag.AlignCenter))
+
+        self.Vlayout0.addLayout(self.HlayoutL1)
+        self.Vlayout0.addLayout(self.HlayoutL2)
+        #self.Vlayout0.addLayout(self.HlayoutL3)
+
+        self.HlayoutL1.addWidget(self.gaussSize_Label, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.HlayoutL1.addWidget(self.gaussSize, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.HlayoutL2.addWidget(self.numMedian_Label, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.HlayoutL2.addWidget(self.numMedian, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Vlayout0.addWidget(self.defaultKernel)
+        self.Vlayout0.addWidget(self.expKernel)
+
+
+        """self.HlayoutL1.addWidget(self.gaussSize_Label)
+        self.HlayoutL1.addWidget(self.gaussSize)
+        self.HlayoutL2.addWidget(self.numMedian_Label)
+        self.HlayoutL2.addWidget(self.numMedian)"""
+
+        self.Vlayout0.addWidget(self.preprocessButton, alignment = (Qt.AlignmentFlag.AlignCenter))
+        #self.Vlayout0.addStretch()  #Aligns them to the top
+
+        self.layout.addLayout(self.Vlayout1, 0, 1)
+        self.Vlayout1.addWidget(self.useSF, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Vlayout1.addWidget(self.useTF, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Vlayout1.addWidget(self.useSNR, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Vlayout1.addWidget(self.med_subtract, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Vlayout1.addWidget(self.prealloc, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Vlayout1.addWidget(self.useWT, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Vlayout1.addWidget(self.load_exist, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Vlayout1.addWidget(self.use_validation, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Vlayout1.addWidget(self.useMP, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Vlayout1.addLayout(self.HlayoutR)
+        self.HlayoutR.addWidget(self.BATCH_SIZE_Label, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.HlayoutR.addWidget(self.BATCH_SIZE, alignment = (Qt.AlignmentFlag.AlignLeft))
+
+        self.setCentralWidget(widget)
+
+        self.show()
+      
+
+    def pre_process_start(self, parent):
+        
+        print(self.parent)
+
+        filename_TF_template = settings.myList['SUNS_path']+'/demo/YST_spike_tempolate.h5' # File name storing the temporal filter kernel
+        h5f = h5py.File(filename_TF_template,'r')
+        Poisson_filt_default = np.array(h5f['filter_tempolate']).squeeze().astype('float32')
+        h5f.close()
+        Poisson_filt_default = Poisson_filt_default[Poisson_filt_default>np.exp(-1)] # temporal filter kernel
+        Poisson_filt_default = Poisson_filt_default/Poisson_filt_default.sum()
+
+        # # Alternative temporal filter kernel using a single exponential decay function
+        decay = 0.8 # decay time constant (unit: second)
+        rate_hz = 10
+        leng_tf = np.ceil(rate_hz*decay)+1
+        Poisson_filt_exp = np.exp(-np.arange(leng_tf)/rate_hz/decay)
+        Poisson_filt_exp = (Poisson_filt_exp / Poisson_filt_exp.sum()).astype('float32')
+
+
+        print("Pre-Processed Pressed")
+        settings.Params_pre['useSF'] = True if self.useSF.isChecked() == True else False
+        settings.Params_pre['useTF'] = True if self.useTF.isChecked() == True else False
+        settings.Params_pre['useSNR'] = True if self.useSNR.isChecked() == True else False
+        settings.Params_pre['med_subtract'] = True if self.med_subtract.isChecked() == True else False
+        settings.Params_pre['prealloc'] = True if self.prealloc.isChecked() == True else False
+        settings.Params_pre['useWT'] = True if self.useWT.isChecked() == True else False
+        settings.Params_pre['load_exist'] = True if self.load_exist.isChecked() == True else False
+        settings.Params_pre['use_validation'] = True if self.use_validation.isChecked() == True else False
+        settings.Params_pre['useMP'] = True if self.useMP.isChecked() == True else False
+        settings.Params_pre['BATCH_SIZE'] = float(self.BATCH_SIZE.text())
+        settings.Params_pre['gauss_filt_size'] = float(self.gaussSize.text())
+        settings.Params_pre['num_median_approx'] = int(self.numMedian.text())
+        settings.Params_pre['Poisson_filt'] = Poisson_filt_default if self.defaultKernel.isChecked() == True else Poisson_filt_exp
+        self.parent.pre_process()
+        
+        print(settings.Params_pre)
+
+        #self.preProcessQ.setGeometry(QRect(100, 100, 400, 200))
+        
+        
+class Cell_Seg_Dialog(QMainWindow):
+    def __init__(self, parent):
+        super(Cell_Seg_Dialog, self).__init__(parent)
         self.setWindowTitle("SUNS GUI: Cell Segmentation")
 
             # setting geometry,moves the initial pop-up around x,y,width height?
 
             #self.setGeometry(100, 100, 1700, 600)       
-        self.setGeometry(2250, 500, 850, 600) 
+        self.setGeometry(2250, 1200, 850, 600) 
         self.setFixedSize(850, 600)
 
         #parent.setWindowTitle("Testing")    
@@ -1028,6 +1179,7 @@ class NewDialog(QMainWindow):
             self.consVal.setText(str(self.Params_post['cons']))
             
             print(self.Params_post)
+
         except FileNotFoundError:
             print("Please import a .mat file with the desired hyperparameters")
             param_error_msg = QMessageBox()
@@ -1038,11 +1190,37 @@ class NewDialog(QMainWindow):
         except KeyError:     # If a file that is not in the format of original Optimization.mat is imported 
             # NEED TO EDIT
             self.Params_post={'minArea': Optimization_Info['minArea'][0][0] }
+            self.Params_post={
+                # minimum area of a neuron (unit: pixels).
+                'minArea': Optimization_Info['minArea'][0][0], 
+                # average area of a typical neuron (unit: pixels) 
+                'avgArea': Optimization_Info['avgArea'][0][0],
+                # uint8 threshould of probablity map (uint8 variable, = float probablity * 256 - 1)
+                'thresh_pmap': Optimization_Info['thresh_pmap'][0][0], 
+                # values higher than "thresh_mask" times the maximum value of the mask are set to one.
+                'thresh_mask': Optimization_Info['thresh_mask'][0][0], 
+                # maximum COM distance of two masks to be considered the same neuron in the initial merging (unit: pixels)
+                'thresh_COM0': Optimization_Info['thresh_COM0'][0][0], 
+                # maximum COM distance of two masks to be considered the same neuron (unit: pixels)
+                'thresh_COM': Optimization_Info['thresh_COM'][0][0], 
+                # minimum IoU of two masks to be considered the same neuron
+                'thresh_IOU': Optimization_Info['thresh_IOU'][0][0], 
+                # minimum consume ratio of two masks to be considered the same neuron
+                'thresh_consume': Optimization_Info['thresh_consume'][0][0], 
+                # minimum consecutive number of frames of active neurons
+                'cons':Optimization_Info['cons'][0][0]}
             print(self.Params_post)
-                    # minimum area of a neuron (unit: pixels).
-                  
 
-
+            self.minAreaVal.setText(str(self.Params_post['minArea']))
+            self.avrgAreaVal.setText(str(self.Params_post['avgArea']))
+            self.threshpmapVal.setText(str(self.Params_post['thresh_pmap']))
+            self.threshmaskVal.setText(str(self.Params_post['thresh_mask']))
+            self.threshcom0Val.setText(str(self.Params_post['thresh_COM0']))
+            self.threshcomVal.setText(str(self.Params_post['thresh_COM']))
+            self.threshiouVal.setText(str(self.Params_post['thresh_IOU']))
+            self.threshconsumeVal.setText(str(self.Params_post['thresh_consume']))
+            self.consVal.setText(str(self.Params_post['cons']))
+               
     def get_Masks(self, parent):
         print("Getting Masks")
         settings.myList['GTpred'] = True
