@@ -42,6 +42,6 @@ Poisson_filt = Poisson_filt/Poisson_filt.sum()
 # Default params from demo_train_CNN_params.py in SUNS
 Params_pre = {'useSF': False, 'useTF': True, 'useSNR': True, 'med_subtract': False, 
               'prealloc': False, 'useWT': False, 'load_exist': False, 'use_validation': True, 
-              'useMP': True, 'BATCH_SIZE': 20, 'display': True,'gauss_filt_size': float(37.5),
-              'num_median_approx': int(1000), 'Poisson_filt': Poisson_filt}
+              'useMP': True, 'BATCH_SIZE': int(20), 'display': True,'gauss_filt_size': 37.5,
+              'num_median_approx': 1000, 'Poisson_filt': Poisson_filt}
 

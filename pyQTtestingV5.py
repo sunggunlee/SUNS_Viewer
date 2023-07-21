@@ -618,25 +618,28 @@ class Main(QMainWindow):
         #self.data2[self.data2 > 8] = 8
     
     def loadMaskFunc(self):
-        self.userMaskLoc, dummy = QFileDialog.getOpenFileName(self, "Load Mask")   
-        print("The mask file location is:", self.userMaskLoc)
+        self.userMaskLoc, dummy = QFileDialog.getOpenFileName(self, "Load Mask")  
+        if (self.userMaskLoc != ''): 
+            print("The mask file location is:", self.userMaskLoc)
 
-        self.userMaskLoc = str(self.userMaskLoc)
-        self.userMacLoc_components = self.userMaskLoc.split('/')
-        
-        self.userMaskName = self.userMacLoc_components[-1].rsplit('.', -1)  #Obtain actual file name
+            self.userMaskLoc = str(self.userMaskLoc)
+            self.userMacLoc_components = self.userMaskLoc.split('/')
+            
+            self.userMaskName = self.userMacLoc_components[-1].rsplit('.', -1)  #Obtain actual file name
 
-        #YST11_temp_data = scipy.io.loadmat(userMaskLoc)
-        #self.loadMaskLabel.setText(self.userMaskLoc[0])
-        maskLabel = QMessageBox()
-        maskLabel.setWindowTitle("SUNS GUI")
-        maskLabel.setText(self.userMaskName[0] + ' has been loaded')
-        maskLabel.setIcon(QMessageBox.Information)
-        x = maskLabel.exec_()
+            #YST11_temp_data = scipy.io.loadmat(userMaskLoc)
+            #self.loadMaskLabel.setText(self.userMaskLoc[0])
+            maskLabel = QMessageBox()
+            maskLabel.setWindowTitle("SUNS GUI")
+            maskLabel.setText(self.userMaskName[0] + ' has been loaded')
+            maskLabel.setIcon(QMessageBox.Information)
+            x = maskLabel.exec_()
 
-        settings.myList['GTpred'] = True
-        self.checkbox.setEnabled(True)
-        self.checkbox_temp.setEnabled(True)
+            settings.myList['GTpred'] = True
+            self.checkbox.setEnabled(True)
+            self.checkbox_temp.setEnabled(True)
+        else: 
+            print("No mask was selected")
         
     def open_cell_seg(self):  #Opens the pop-up window
         self.nd = Cell_Seg_Dialog(self)
@@ -983,87 +986,90 @@ class Cell_Seg_Dialog(QMainWindow):
 
         modelNameLoc, dummy = QFileDialog.getOpenFileName(self, "Open input file")   
         self.modelNameLoc = str(modelNameLoc)
-        #print(self.modelName[0])
-        self.modelName_components = self.modelNameLoc.split('/')
-        
-        self.modelName = self.modelName_components[-1].rsplit('.', -1)  #Obtain actual file name
-        print(self.modelName[0])
-        self.selectedModel.setText(self.modelName[0] + ' selected')
+        if (self.modelNameLoc != ''):
+            #print(self.modelName[0])
+            self.modelName_components = self.modelNameLoc.split('/')
+            
+            self.modelName = self.modelName_components[-1].rsplit('.', -1)  #Obtain actual file name
+            print(self.modelName[0])
+            self.selectedModel.setText(self.modelName[0] + ' selected')
 
-        #NOTE: SUNS should be in the same folder as pyQT so navigating will be easier
-        
-        #------------Obtained from demo_test_batch.py 
+            #NOTE: SUNS should be in the same folder as pyQT so navigating will be easier
+            
+            #------------Obtained from demo_test_batch.py 
 
-        #filename_CNN = os.path.join(weights_path, 'Model_CV{}.h5'.format(CV)) # The path of the CNN model.
-        self.filename_CNN = self.modelNameLoc
-        # If you used cross_validation == 'use_all' in training, you need to change the "CV" in "format(CV)"
-        # to the number of tranining videos used. 
-        
-        # load optimal post-processing parameters        
-        os.chdir("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo")
-        cwd = os.getcwd()
-        print("Current Directory is:", cwd)
+            #filename_CNN = os.path.join(weights_path, 'Model_CV{}.h5'.format(CV)) # The path of the CNN model.
+            self.filename_CNN = self.modelNameLoc
+            # If you used cross_validation == 'use_all' in training, you need to change the "CV" in "format(CV)"
+            # to the number of tranining videos used. 
+            
+            # load optimal post-processing parameters        
+            os.chdir("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo")
+            cwd = os.getcwd()
+            print("Current Directory is:", cwd)
 
-        
-        self.dir_video = os.getcwd() + '/data'
-        print("Directory of data:", self.dir_video)
-        self.dir_parent = os.path.join(self.dir_video, 'noSF')
-        self.dir_output = os.path.join(self.dir_parent, 'output_masks') # folder to save the segmented masks and the performance scores
-        self.dir_params = os.path.join(self.dir_parent, 'output_masks')
-        print(self.dir_params)
-        
-        self.CV = self.modelName[0][8]  #NOTE: Must not change the name of the models
-        print("Self.CV is:", self.CV)
-        Optimization_Info = loadmat(os.path.join(self.dir_params, 'Optimization_Info_{}.mat'.format(self.CV)))
-        # If you used cross_validation == 'use_all' in training, you need to change the "CV" in "format(CV)"
-        # to the number of tranining videos used. 
-        Params_post_mat = Optimization_Info['Params'][0]
-        # dictionary of all optimized post-processing parameters.
-        self.Params_post={
-            # minimum area of a neuron (unit: pixels).
-            'minArea': Params_post_mat['minArea'][0][0,0], 
-            # average area of a typical neuron (unit: pixels) 
-            'avgArea': Params_post_mat['avgArea'][0][0,0],
-            # uint8 threshould of probablity map (uint8 variable, = float probablity * 256 - 1)
-            'thresh_pmap': Params_post_mat['thresh_pmap'][0][0,0], 
-            # values higher than "thresh_mask" times the maximum value of the mask are set to one.
-            'thresh_mask': Params_post_mat['thresh_mask'][0][0,0], 
-            # maximum COM distance of two masks to be considered the same neuron in the initial merging (unit: pixels)
-            'thresh_COM0': Params_post_mat['thresh_COM0'][0][0,0], 
-            # maximum COM distance of two masks to be considered the same neuron (unit: pixels)
-            'thresh_COM': Params_post_mat['thresh_COM'][0][0,0], 
-            # minimum IoU of two masks to be considered the same neuron
-            'thresh_IOU': Params_post_mat['thresh_IOU'][0][0,0], 
-            # minimum consume ratio of two masks to be considered the same neuron
-            'thresh_consume': Params_post_mat['thresh_consume'][0][0,0], 
-            # minimum consecutive number of frames of active neurons
-            'cons':Params_post_mat['cons'][0][0,0]}
-        
-        #------------Obtained from demo_test_batch.py 
+            
+            self.dir_video = os.getcwd() + '/data'
+            print("Directory of data:", self.dir_video)
+            self.dir_parent = os.path.join(self.dir_video, 'noSF')
+            self.dir_output = os.path.join(self.dir_parent, 'output_masks') # folder to save the segmented masks and the performance scores
+            self.dir_params = os.path.join(self.dir_parent, 'output_masks')
+            print(self.dir_params)
+            
+            self.CV = self.modelName[0][8]  #NOTE: Must not change the name of the models
+            print("Self.CV is:", self.CV)
+            Optimization_Info = loadmat(os.path.join(self.dir_params, 'Optimization_Info_{}.mat'.format(self.CV)))
+            # If you used cross_validation == 'use_all' in training, you need to change the "CV" in "format(CV)"
+            # to the number of tranining videos used. 
+            Params_post_mat = Optimization_Info['Params'][0]
+            # dictionary of all optimized post-processing parameters.
+            self.Params_post={
+                # minimum area of a neuron (unit: pixels).
+                'minArea': Params_post_mat['minArea'][0][0,0], 
+                # average area of a typical neuron (unit: pixels) 
+                'avgArea': Params_post_mat['avgArea'][0][0,0],
+                # uint8 threshould of probablity map (uint8 variable, = float probablity * 256 - 1)
+                'thresh_pmap': Params_post_mat['thresh_pmap'][0][0,0], 
+                # values higher than "thresh_mask" times the maximum value of the mask are set to one.
+                'thresh_mask': Params_post_mat['thresh_mask'][0][0,0], 
+                # maximum COM distance of two masks to be considered the same neuron in the initial merging (unit: pixels)
+                'thresh_COM0': Params_post_mat['thresh_COM0'][0][0,0], 
+                # maximum COM distance of two masks to be considered the same neuron (unit: pixels)
+                'thresh_COM': Params_post_mat['thresh_COM'][0][0,0], 
+                # minimum IoU of two masks to be considered the same neuron
+                'thresh_IOU': Params_post_mat['thresh_IOU'][0][0,0], 
+                # minimum consume ratio of two masks to be considered the same neuron
+                'thresh_consume': Params_post_mat['thresh_consume'][0][0,0], 
+                # minimum consecutive number of frames of active neurons
+                'cons':Params_post_mat['cons'][0][0,0]}
+            
+            #------------Obtained from demo_test_batch.py 
 
-        """
-        self.minAreaVal.setText(str(self.Params_post['minArea']))
-        self.avrgAreaVal.setText(str(self.Params_post['avgArea']))
-        self.threshpmapVal.setText(str(self.Params_post['thresh_pmap']))
-        self.threshmaskVal.setText(str(self.Params_post['thresh_mask']))
-        self.threshcom0Val.setText(str(self.Params_post['thresh_COM0']))
-        self.threshcomVal.setText(str(self.Params_post['thresh_COM']))
-        self.threshiouVal.setText(str(self.Params_post['thresh_IOU']))
-        self.threshconsumeVal.setText(str(self.Params_post['thresh_consume']))
-        self.consVal.setText(str(self.Params_post['cons']))
+            """
+            self.minAreaVal.setText(str(self.Params_post['minArea']))
+            self.avrgAreaVal.setText(str(self.Params_post['avgArea']))
+            self.threshpmapVal.setText(str(self.Params_post['thresh_pmap']))
+            self.threshmaskVal.setText(str(self.Params_post['thresh_mask']))
+            self.threshcom0Val.setText(str(self.Params_post['thresh_COM0']))
+            self.threshcomVal.setText(str(self.Params_post['thresh_COM']))
+            self.threshiouVal.setText(str(self.Params_post['thresh_IOU']))
+            self.threshconsumeVal.setText(str(self.Params_post['thresh_consume']))
+            self.consVal.setText(str(self.Params_post['cons']))
 
-        """
-        print(type(self.Params_post['minArea']))
-        print(type(self.Params_post['avgArea']))
-        print(type(self.Params_post['thresh_pmap']))
-        print(type(self.Params_post['thresh_mask']))
-        print(type(self.Params_post['thresh_COM0']))
-        print(type(self.Params_post['thresh_COM']))
-        print(type(self.Params_post['thresh_IOU']))
-        print(type(self.Params_post['thresh_consume']))
-        print(type(self.Params_post['cons']))
+            """
+            print(type(self.Params_post['minArea']))
+            print(type(self.Params_post['avgArea']))
+            print(type(self.Params_post['thresh_pmap']))
+            print(type(self.Params_post['thresh_mask']))
+            print(type(self.Params_post['thresh_COM0']))
+            print(type(self.Params_post['thresh_COM']))
+            print(type(self.Params_post['thresh_IOU']))
+            print(type(self.Params_post['thresh_consume']))
+            print(type(self.Params_post['cons']))
 
-        self.genMasks.setEnabled(True)
+            self.genMasks.setEnabled(True)
+        else: 
+            print("No model selected")
 
 
 
@@ -1185,17 +1191,37 @@ class Cell_Seg_Dialog(QMainWindow):
         # %% set pre-processing parameters
         rate_hz = 10
         Mag = 6/8
-        gauss_filt_size = 50*Mag # standard deviation of the spatial Gaussian filter in pixels
-        num_median_approx = 1000 # number of frames used to caluclate median and median-based standard deviation
+        #gauss_filt_size = 50*Mag # standard deviation of the spatial Gaussian filter in pixels
+        #num_median_approx = 1000 # number of frames used to caluclate median and median-based standard deviation
+        gauss_filt_size = settings.Params_pre['gauss_filt_size']
+        num_median_approx = settings.Params_pre['num_median_approx']
         filename_TF_template = os.getcwd() + '/YST_spike_tempolate.h5' # File name storing the temporal filter kernel
+        
+        """
         h5f = h5py.File(filename_TF_template,'r')
         Poisson_filt = np.array(h5f['filter_tempolate']).squeeze().astype('float32')
         h5f.close()
         Poisson_filt = Poisson_filt[Poisson_filt>np.exp(-1)] # temporal filter kernel
         Poisson_filt = Poisson_filt/Poisson_filt.sum()
+        """
+
+        Poisson_filt = settings.Params_pre['Poisson_filt']
 
         # %% Set processing options
-        useSF=False # True if spatial filtering is used in pre-processing.
+        useSF=settings.Params_pre['useSF'] # True if spatial filtering is used in pre-processing.
+        useTF=settings.Params_pre['useTF'] # True if temporal filtering is used in pre-processing.
+        useSNR=settings.Params_pre['useSNR'] # True if pixel-by-pixel SNR normalization filtering is used in pre-processing.
+        med_subtract=settings.Params_pre['med_subtract'] # True if the spatial median of every frame is subtracted before temporal filtering.
+            # Can only be used when spatial filtering is not used. 
+        prealloc=settings.Params_pre['prealloc'] # True if pre-allocate memory space for large variables in pre-processing. 
+                # Achieve faster speed at the cost of higher memory occupation.
+        batch_size_eval = int(settings.Params_pre['BATCH_SIZE']) # batch size in CNN inference
+        useWT=settings.Params_pre['useWT'] # True if using additional watershed
+        display=settings.Params_pre['display'] # True if display information about running time 
+            # dictionary of pre-processing parameters
+        
+        
+        """useSF=False # True if spatial filtering is used in pre-processing.
         useTF=True # True if temporal filtering is used in pre-processing.
         useSNR=True # True if pixel-by-pixel SNR normalization filtering is used in pre-processing.
         med_subtract=False # True if the spatial median of every frame is subtracted before temporal filtering.
@@ -1204,8 +1230,8 @@ class Cell_Seg_Dialog(QMainWindow):
                 # Achieve faster speed at the cost of higher memory occupation.
         batch_size_eval = 200 # batch size in CNN inference
         useWT=False # True if using additional watershed
-        display=True # True if display information about running time 
-            # dictionary of pre-processing parameters
+        display=True # True if display information about running time """
+        
         self.Params_pre = {'gauss_filt_size':gauss_filt_size, 'num_median_approx':num_median_approx, 
             'Poisson_filt': Poisson_filt}
         
@@ -1228,7 +1254,6 @@ class Cell_Seg_Dialog(QMainWindow):
 
         print("self.fileName_CNN is:", self.filename_CNN)
         
-        
         Masks, Masks_2, times_active, time_total, time_frame = suns_batch(
             self.dir_video, Exp_ID, self.filename_CNN, self.Params_pre, self.Params_post, batch_size_eval, \
             useSF=useSF, useTF=useTF, useSNR=useSNR, med_subtract=med_subtract, \
@@ -1245,6 +1270,21 @@ class Cell_Seg_Dialog(QMainWindow):
         print(type(self.Params_post['thresh_IOU']))
         print(type(self.Params_post['thresh_consume']))
         print(type(self.Params_post['cons']))
+
+        print("Preprocessing Parameter types:")
+        print(type(useSF)) # True if spatial filtering is used in pre-processing.
+        print(type(useTF)) # True if temporal filtering is used in pre-processing.
+        print(type(useSNR)) # True if pixel-by-pixel SNR normalization filtering is used in pre-processing.
+        print(type(med_subtract)) # True if the spatial median of every frame is subtracted before temporal filtering.
+            # Can only be used when spatial filtering is not used. 
+        print(type(prealloc)) # True if pre-allocate memory space for large variables in pre-processing. 
+                # Achieve faster speed at the cost of higher memory occupation.
+        print(type(batch_size_eval)) # batch size in CNN inference
+        print(type(useWT)) # True if using additional watershed
+        print(type(display)) # True if display information about running time 
+        print(type(gauss_filt_size))
+        print(type(num_median_approx))
+
 
 
         filename, _ = QFileDialog.getSaveFileName(self, "Save output mask file", "", "MATLAB Data (*.mat)")
