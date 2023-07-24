@@ -1,12 +1,16 @@
 #Defines all the global variables for the GUI
+
+#In the beginning user will have to change the base_path which contains all the GUI, SUNS, TUNCAT
+#so that the code is interconnected.
 import numpy as np 
 import h5py
 
-global myList, myData, Params_Pre
+global myList, myData, Params_Pre, Params_unmix
 
-myList = {'video_name':'', 'GTpred': False, 'SUNS_path':'C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS'}
+myList = {'video_name':'', 'mask_path':'', 'GTpred': False, 'SUNS_path':'C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS', 
+          'TUN_path': 'C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/TUnCaT'}
 
-myData = {'preprocess_data': 0, 'spatial_weight':0, 'temp_data': 0}
+myData = {'preprocess_data': 0, 'spatial_weight':0, 'temp_data': 0, 'temporal_unmixing':0}
 
 #%% myList
 #0 Preprocess video name
@@ -45,3 +49,6 @@ Params_pre = {'useSF': False, 'useTF': True, 'useSNR': True, 'med_subtract': Fal
               'useMP': True, 'BATCH_SIZE': int(20), 'display': True,'gauss_filt_size': 37.5,
               'num_median_approx': 1000, 'Poisson_filt': Poisson_filt}
 
+
+Params_unmix = {'list_alpha': 1, 'multi_alpha': True, 'Qclip': 0, 'th_pertmin': 1, 'epsilon': 0,
+                'th_residual': 0, 'nbin': 1, 'bin_option': 'downsample', 'flexible_alpha': True}

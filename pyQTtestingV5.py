@@ -295,6 +295,13 @@ class Main(QMainWindow):
             self.data = data
             print("First Window:", self.data.shape)
             print(self.fileName)
+            self.file_path_components = self.fileName.split('/')
+            self.inputVideo = self.file_path_components[-1].rsplit('.', 1)  #Obtain actual file name
+            #Add to Global Variables List
+            
+            settings.myList['video_name'] = self.inputVideo[0]
+
+
 
             
         #Need to show the first frame
@@ -544,12 +551,8 @@ class Main(QMainWindow):
         if self.preOn == False: 
             self.preOn = True
             self.i = 0 #Resets to 0 but doesnt have to
-            self.file_path_components = self.fileName.split('/')
-            self.inputVideo = self.file_path_components[-1].rsplit('.', 1)  #Obtain actual file name
-            #Add to Global Variables List
-            #settings.myList.append(self.inputVideo)
-            settings.myList['video_name'] = self.inputVideo[0]
-            print("The video being pre-processed is: ", self.inputVideo[0])
+            
+            print("The video being pre-processed is: ", settings.myList['video_name'])
 
             os.chdir('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_3_test_1')
             #WILL NEED TO EDIT THIS IN THE FUTURE
@@ -558,6 +561,7 @@ class Main(QMainWindow):
 
             #Load data from global variable
             #self.data2 = settings.myData[0]
+            
             self.data2 = settings.myData['preprocess_data']
             self.layout.addWidget(self.preVidLabel,3,2,alignment=Qt.AlignmentFlag.AlignCenter)
             self.img2.setImage(self.data2[self.i])
@@ -684,7 +688,9 @@ class Main(QMainWindow):
             self.userMacLoc_components = self.userMaskLoc.split('/')
             
             self.userMaskName = self.userMacLoc_components[-1].rsplit('.', -1)  #Obtain actual file name
-
+            #Save the location of the mask path
+            settings.myList['mask_path'] = self.userMaskLoc
+            print(settings.myList['mask_path'])
             #YST11_temp_data = scipy.io.loadmat(userMaskLoc)
             #self.loadMaskLabel.setText(self.userMaskLoc[0])
             maskLabel = QMessageBox()
@@ -1366,6 +1372,7 @@ class Cell_Seg_Dialog(QMainWindow):
             print(filename)
             print(_)"""
         maskSavePath = '/'.join(maskSaveComponents[0:-1])
+        
         savemat(os.path.join(maskSavePath, maskSave[0] + '.mat'), \
             {'Masks':Masks, 'times_active':times_active}, do_compression=True)
 
@@ -1512,8 +1519,29 @@ class Temp_Unmix(QMainWindow):
         self.show()
 
     def temp_unmix_start(self):
-        print("Button Pressed")
+        self.unmixVideo = settings.myList['video_name'] 
+        print("The video being temporally unmixed is: ", self.unmixVideo)
 
+        #Edit the FinalMasks to be correct format for TunCat
+        print("Generating corresponding FinalMasks...")
+        FinalMasks = scipy.io.loadmat(settings.myList['mask_path'])
+        Masks = FinalMasks['Masks'].transpose(2,1,0)
+        print(Masks.shape)
+        scipy.io.savemat(settings.myList['TUN_path'] + '/data/FinalMasks_' + settings.myList['video_name'] + '.mat', \
+            {'FinalMasks':Masks.astype(bool)}, do_compression=True)
+        
+        
+        #RUN TunCat
+        os.chdir(settings.myList['TUN_path'])
+        #WILL NEED TO EDIT THIS IN THE FUTURE
+        with open(settings.myList['TUN_path'] + '/demo_TUnCaT_GUI.py') as f:
+            exec(f.read())
+
+        
+        
+        
+
+        
         
 
 
