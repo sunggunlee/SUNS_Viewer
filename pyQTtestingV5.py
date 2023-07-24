@@ -85,6 +85,7 @@ class Main(QMainWindow):
         self.tempunmix = QPushButton('Temporal Unmixing')
         self.tempunmix.setEnabled(True)
         self.tempunmix.clicked.connect(self.open_temp_unmix)
+        self.tempunmix.setEnabled(False)
 
         self.loadMask = QPushButton("Load Masks")
         self.loadMask.setEnabled(True)
@@ -695,6 +696,7 @@ class Main(QMainWindow):
             settings.myList['GTpred'] = True
             self.checkbox.setEnabled(True)
             self.checkbox_temp.setEnabled(True)
+            self.tempunmix.setEnabled(True)
         else: 
             print("No mask was selected")
     
@@ -709,6 +711,25 @@ class Main(QMainWindow):
     def open_temp_unmix(self):
         self.td = Temp_Unmix(self)
         self.td.show()
+        
+        self.graphWidget = pg.PlotWidget()
+        unmixed_traces = scipy.io.loadmat('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/TUnCaT/data/unmixed_traces/alpha= 1.000/YST_part22.mat')['traces_nmfdemix']
+
+        n0 = unmixed_traces[:,0]
+        num = np.arange(0,unmixed_traces.shape[0])
+
+        pen = pg.mkPen(color=(255, 0, 0))
+
+
+        self.graphWidget.setBackground('w')
+        self.graphWidget.plot(num, n0, pen=pen)
+
+        self.sublayoutBot = QHBoxLayout()
+        self.layout.addLayout(self.sublayoutBot, 5,1, 1, 3)
+
+        self.sublayoutBot.addWidget(self.graphWidget)
+
+        
   
 
 class Pre_Process_Dialog(QMainWindow):
@@ -716,9 +737,11 @@ class Pre_Process_Dialog(QMainWindow):
         super(Pre_Process_Dialog, self).__init__(parent)
         self.parent = parent
         self.setWindowTitle("SUNS GUI: Pre-Process")
-        self.setGeometry(2250, 500, 850, 600) 
-        self.setFixedSize(850, 600)
+        self.setGeometry(2250, 500, 850, 650) 
+        self.setFixedSize(850, 650)
         widget = QWidget()
+
+
 
         myFont= QFont()
         myFont.setBold(True)
@@ -1357,49 +1380,139 @@ class Temp_Unmix(QMainWindow):
         super(Temp_Unmix, self).__init__(parent)
         self.parent = parent
         self.setWindowTitle("SUNS GUI: Temporal Unmixing")
-        self.setGeometry(500, 1250, 1700, 600) 
-        self.setFixedSize(1700, 600)
+        self.setGeometry(3130, 500, 600, 800) 
+        self.setFixedSize(600, 800)
  
         widget = QWidget()
+
+        self.tempUnmixButton = QPushButton('Temporal Unmixing')
+        self.tempUnmixButton.setEnabled(True)
+        self.tempUnmixButton.clicked.connect(self.temp_unmix_start)
+        self.tempUnmixButton.setFixedWidth(500) # originally 320
+        self.tempUnmixButton.setFixedHeight(100)
 
         myFont= QFont()
         myFont.setBold(True)
 
-        #self.selectedModel = QLabel("No Model Selected")
-        self.unmixLabel = QLabel()
-        self.unmixLabel.setText("Temporal Unmixing")
+        self.unmixLabel = QLabel("Temporal Unmixing")
         self.unmixLabel.setFont(myFont)
-        self.unmixLabel.setFixedWidth(320)
 
+        self.listAlphaLabel = QLabel("list_alpha:")
+        #self.listAlphaLabel.setFixedWidth(150)
+        self.listAlpha = QLineEdit('1')
+        #self.minAreaVal.setMaximumWidth(240)
+        self.listAlpha.setFixedWidth(100)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
 
-        self.graphWidget = pg.PlotWidget()
-        unmixed_traces = scipy.io.loadmat('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/TUnCaT/data/unmixed_traces/alpha= 1.000/YST_part22.mat')['traces_nmfdemix']
+        self.multiAlpha = QCheckBox("multi_alpha")
+        self.multiAlpha.setChecked(True)
+        #self.multiAlpha.setFixedWidth(150)
 
-        n0 = unmixed_traces[:,0]
-        num = np.arange(0,unmixed_traces.shape[0])
+        self.QclipLabel = QLabel("Qclip:")
+        self.Qclip = QLineEdit('0')
+        #self.minAreaVal.setMaximumWidth(240)
+        self.Qclip.setFixedWidth(100)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
 
-        pen = pg.mkPen(color=(255, 0, 0))
+        self.thpertminLabel = QLabel("th_pertmin:")
+        self.thpertmin = QLineEdit('1')
+        #self.minAreaVal.setMaximumWidth(240)
+        self.thpertmin.setFixedWidth(100)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
 
+        self.epsilonLabel = QLabel("Epsilon:")
+        self.epsilon = QLineEdit('0')
+        #self.minAreaVal.setMaximumWidth(240)
+        self.epsilon.setFixedWidth(100)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
 
-        self.graphWidget.setBackground('w')
-        self.graphWidget.plot(num, n0, pen=pen)
+        self.thresidualLabel = QLabel("th_residual:")
+        self.thresidual = QLineEdit('0')
+        #self.minAreaVal.setMaximumWidth(240)
+        self.thresidual.setFixedWidth(100)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
+
+        self.nbinLabel = QLabel("nbin:")
+        self.nbin = QLineEdit('1')
+        #self.minAreaVal.setMaximumWidth(240)
+        self.nbin.setFixedWidth(100)
+        #self.minAreaVal.returnPressed.connect(self.setSNR)
+
+        self.binOptionDown = QRadioButton('Downsample')
+        self.binOptionSum = QRadioButton('Sum')
+        self.binOptionMean = QRadioButton('Mean') 
+        self.binOptionDown.setChecked(True) 
+        """
+        if (self.nbin.text() == '1'):
+            self.binOptionDown.setEnabled(False)??
+        """
+        self.flexibleAlpha = QCheckBox("flexible_alpha")
+        self.flexibleAlpha.setChecked(True)
+
 
         self.layout = QGridLayout() 
-        
-        self.Vlayout0 = QVBoxLayout()
-        self.Vlayout1 = QVBoxLayout()
-
         widget.setLayout(self.layout)
+
+        self.Vlayout0 = QVBoxLayout()
         self.layout.addLayout(self.Vlayout0, 0,0)
-        self.Vlayout0.addWidget(self.unmixLabel, alignment = (Qt.AlignmentFlag.AlignCenter))
-        
-        self.layout.addLayout(self.Vlayout1, 0, 1)
-        self.Vlayout1.addWidget(self.graphWidget,alignment = (Qt.AlignmentFlag.AlignCenter))
-        
+
+        self.Hlayout0 = QHBoxLayout()
+        self.Hlayout1 = QHBoxLayout()
+        self.Hlayout2 = QHBoxLayout()
+        self.Hlayout3 = QHBoxLayout()
+        self.Hlayout4 = QHBoxLayout()
+        self.Hlayout5 = QHBoxLayout()
+        self.Hlayout6 = QHBoxLayout()
+        self.Hlayout7 = QHBoxLayout()
+        self.Hlayout8 = QHBoxLayout()
+        self.Hlayout9 = QHBoxLayout()
+        self.Hlayout10 = QHBoxLayout()
+        self.Hlayout11 = QHBoxLayout()
+        self.Hlayout12 = QHBoxLayout()
+
+        self.Vlayout0.addLayout(self.Hlayout0)
+        self.Vlayout0.addLayout(self.Hlayout1)
+        self.Vlayout0.addLayout(self.Hlayout2)
+        self.Vlayout0.addLayout(self.Hlayout3)
+        self.Vlayout0.addLayout(self.Hlayout4)
+        self.Vlayout0.addLayout(self.Hlayout5)
+        self.Vlayout0.addLayout(self.Hlayout6)
+        self.Vlayout0.addLayout(self.Hlayout7)
+        self.Vlayout0.addLayout(self.Hlayout8)
+        self.Vlayout0.addLayout(self.Hlayout9)
+        self.Vlayout0.addLayout(self.Hlayout10)
+        self.Vlayout0.addLayout(self.Hlayout11)
+        self.Vlayout0.addLayout(self.Hlayout12)
+
+        self.Vlayout0.addStretch()  #Aligns them to the top
+
+        self.Hlayout0.addWidget(self.unmixLabel, alignment = (Qt.AlignmentFlag.AlignCenter))
+        self.Hlayout1.addWidget(self.listAlphaLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout1.addWidget(self.listAlpha, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout2.addWidget(self.multiAlpha, alignment = (Qt.AlignmentFlag.AlignCenter))
+        self.Hlayout3.addWidget(self.QclipLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout3.addWidget(self.Qclip, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout4.addWidget(self.thpertminLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout4.addWidget(self.thpertmin, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout5.addWidget(self.epsilonLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout5.addWidget(self.epsilon, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout6.addWidget(self.thresidualLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout6.addWidget(self.thresidual, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout7.addWidget(self.nbinLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout7.addWidget(self.nbin, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout8.addWidget(self.binOptionDown, alignment = (Qt.AlignmentFlag.AlignCenter))
+        self.Hlayout9.addWidget(self.binOptionSum, alignment = (Qt.AlignmentFlag.AlignCenter))
+        self.Hlayout10.addWidget(self.binOptionMean, alignment = (Qt.AlignmentFlag.AlignCenter))
+        self.Hlayout11.addWidget(self.flexibleAlpha, alignment = (Qt.AlignmentFlag.AlignCenter))
+        self.Hlayout12.addWidget(self.tempUnmixButton, alignment = (Qt.AlignmentFlag.AlignCenter))
+
         self.setCentralWidget(widget)
 
 
         self.show()
+
+    def temp_unmix_start(self):
+        print("Button Pressed")
 
         
 
