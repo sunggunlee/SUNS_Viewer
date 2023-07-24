@@ -82,6 +82,10 @@ class Main(QMainWindow):
         self.cellSeg.setEnabled(True)
         self.cellSeg.clicked.connect(self.open_cell_seg)
 
+        self.tempunmix = QPushButton('Temporal Unmixing')
+        self.tempunmix.setEnabled(True)
+        self.tempunmix.clicked.connect(self.open_temp_unmix)
+
         self.loadMask = QPushButton("Load Masks")
         self.loadMask.setEnabled(True)
         self.loadMask.clicked.connect(self.loadMaskFunc)
@@ -188,7 +192,7 @@ class Main(QMainWindow):
         #self.img3.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
         #self.img3.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
 
-        self.img4.setColorMap('magma')
+        #self.img4.setColorMap('magma')
         print(self.img3.getColorMap())
         # adding image item to the view box
         self.view.addItem(self.img)
@@ -233,6 +237,7 @@ class Main(QMainWindow):
         self.sublayout3.addWidget(self.preProcess)
         self.sublayout3.addWidget(self.cellSeg)
         self.sublayout3.addWidget(self.loadMask)
+        self.sublayout3.addWidget(self.tempunmix)
         self.sublayout3.addStretch()  #Aligns them to the top
 
 
@@ -288,6 +293,7 @@ class Main(QMainWindow):
             data = np.array(hf_in[keys1[0]][:]) 
             self.data = data
             print("First Window:", self.data.shape)
+            print(self.fileName)
 
             
         #Need to show the first frame
@@ -305,9 +311,9 @@ class Main(QMainWindow):
             self.img3.setImage(self.result[self.i])
             #self.img3.setOpacity(0.2)
         if self.TempOn == True: 
-            self.img4.setImage(self.tempOnVid[self.i])
+            self.img4.setImage(self.tempOnVid[:,:,self.i])
 
-            self.img4.setOpacity(0.4)
+            #self.img4.setOpacity(0.4)
             #self.img.setOpts
         # creating new value of i
         self.i = (self.i + 1) % self.data.shape[0]
@@ -387,8 +393,12 @@ class Main(QMainWindow):
         all_maskedges = (all_maskedges*255).astype(np.uint8)
         all_maskedges[all_maskedges == 0] = 100   #adjusts the brightness of edge neurons  higher is dimmer
 
+        print("all_maskedges shape is:", all_maskedges.shape)
+  #______________________________________
+        
+        #hf_in = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/YST_part11.h5', 'r')
+        hf_in = h5py.File(self.fileName, 'r')
 
-        hf_in = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/YST_part11.h5', 'r')
         mov = np.array(hf_in['mov'][:])
         mov = mov.transpose(2,1,0)
         print("Mov shape is:", mov.shape)
@@ -464,6 +474,53 @@ class Main(QMainWindow):
             print(self.data.shape)
             self.TempOn = True
 
+            self.tempOnVid[self.tempOnVid>=1] = 1
+            
+            self.tempOnVid[self.tempOnVid == 1] = 2
+            self.tempOnVid[self.tempOnVid == 0] = 1
+            self.tempOnVid[self.tempOnVid == 2] = 0
+
+
+            self.tempOnVid = (self.tempOnVid*255).astype(np.uint8)
+            self.tempOnVid[self.tempOnVid == 0] = 20   #adjusts the brightness of edge neurons  higher is dimmer
+
+            self.tempOnVid = self.tempOnVid.transpose(2,1,0)
+            print("self.tempOnVid shape is:", self.tempOnVid.shape)
+
+            hf_in = h5py.File(self.fileName, 'r')
+            mov = np.array(hf_in['mov'][:])
+            mov = mov.transpose(2,1,0)
+            print("Mov shape is:", mov.shape)
+            #a = mov[0]
+            #a=a.reshape(88, 120) # this is the size of my pictures
+
+            self.result_tempOnly = []
+
+            a = mov[:,:,0]
+            #im=plt.imshow(a, cmap='gray')
+            zeros = np.ones((88,120)).astype(np.uint8) * 255
+            for frame in range(0,mov.shape[2]):
+                
+                nextFrame = mov[:,:,frame]
+                maxVal = nextFrame.max()
+                nextFrame = (nextFrame/maxVal*255).astype(np.uint8)
+                nextTemp = self.tempOnVid[:,:,frame]
+                rgb_image = np.array([nextFrame]*3).transpose(1,2,0)
+
+                #my_fake_rgb_image = np.array([all_maskedges]*3 + [zeros]).transpose(1,2,0)
+                #my_fake_rgb_image = np.array([nextFrame]*3 + [zeros]).transpose(1,2,0)
+                my_fake_rgb_image = np.array([nextFrame]*3 + [nextTemp]).transpose(1,2,0)
+
+                #im.set_data(rgb_image)
+                #im.set_data(my_fake_rgb_image)
+                self.result_tempOnly.append(my_fake_rgb_image)
+                #plt.pause(0.02)
+            #plt.show()
+            print("rgb image shape:", rgb_image.shape)
+            print("my_fake_rgb_image shape:", my_fake_rgb_image.shape)
+            self.result_tempOnly = np.array(self.result_tempOnly)
+            self.result_tempOnly = self.result_tempOnly.transpose(0,2,1,3)
+            print(self.result_tempOnly.shape)
 
             #---------------------------------#
             
@@ -640,14 +697,18 @@ class Main(QMainWindow):
             self.checkbox_temp.setEnabled(True)
         else: 
             print("No mask was selected")
-        
-    def open_cell_seg(self):  #Opens the pop-up window
-        self.nd = Cell_Seg_Dialog(self)
-        self.nd.show()
     
     def open_pre_process(self):
         self.pd = Pre_Process_Dialog(self)
         self.pd.show()
+
+    def open_cell_seg(self):  #Opens the pop-up window
+        self.nd = Cell_Seg_Dialog(self)
+        self.nd.show()
+    
+    def open_temp_unmix(self):
+        self.td = Temp_Unmix(self)
+        self.td.show()
   
 
 class Pre_Process_Dialog(QMainWindow):
@@ -809,7 +870,7 @@ class Cell_Seg_Dialog(QMainWindow):
             # setting geometry,moves the initial pop-up around x,y,width height?
 
             #self.setGeometry(100, 100, 1700, 600)       
-        self.setGeometry(2250, 1200, 850, 600) 
+        self.setGeometry(2250, 1250, 850, 600) 
         self.setFixedSize(850, 600)
 
         #parent.setWindowTitle("Testing")    
@@ -1271,22 +1332,6 @@ class Cell_Seg_Dialog(QMainWindow):
         print(type(self.Params_post['thresh_consume']))
         print(type(self.Params_post['cons']))
 
-        print("Preprocessing Parameter types:")
-        print(type(useSF)) # True if spatial filtering is used in pre-processing.
-        print(type(useTF)) # True if temporal filtering is used in pre-processing.
-        print(type(useSNR)) # True if pixel-by-pixel SNR normalization filtering is used in pre-processing.
-        print(type(med_subtract)) # True if the spatial median of every frame is subtracted before temporal filtering.
-            # Can only be used when spatial filtering is not used. 
-        print(type(prealloc)) # True if pre-allocate memory space for large variables in pre-processing. 
-                # Achieve faster speed at the cost of higher memory occupation.
-        print(type(batch_size_eval)) # batch size in CNN inference
-        print(type(useWT)) # True if using additional watershed
-        print(type(display)) # True if display information about running time 
-        print(type(gauss_filt_size))
-        print(type(num_median_approx))
-
-
-
         filename, _ = QFileDialog.getSaveFileName(self, "Save output mask file", "", "MATLAB Data (*.mat)")
         
         maskSaveComponents = filename.split('/')
@@ -1307,7 +1352,55 @@ class Cell_Seg_Dialog(QMainWindow):
         gen_Message.setIcon(QMessageBox.Information)
         x = gen_Message.exec_()
 
+class Temp_Unmix(QMainWindow):
+    def __init__(self, parent):
+        super(Temp_Unmix, self).__init__(parent)
+        self.parent = parent
+        self.setWindowTitle("SUNS GUI: Temporal Unmixing")
+        self.setGeometry(500, 1250, 1700, 600) 
+        self.setFixedSize(1700, 600)
+ 
+        widget = QWidget()
+
+        myFont= QFont()
+        myFont.setBold(True)
+
+        #self.selectedModel = QLabel("No Model Selected")
+        self.unmixLabel = QLabel()
+        self.unmixLabel.setText("Temporal Unmixing")
+        self.unmixLabel.setFont(myFont)
+        self.unmixLabel.setFixedWidth(320)
+
+
+        self.graphWidget = pg.PlotWidget()
+        unmixed_traces = scipy.io.loadmat('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/TUnCaT/data/unmixed_traces/alpha= 1.000/YST_part22.mat')['traces_nmfdemix']
+
+        n0 = unmixed_traces[:,0]
+        num = np.arange(0,unmixed_traces.shape[0])
+
+        pen = pg.mkPen(color=(255, 0, 0))
+
+
+        self.graphWidget.setBackground('w')
+        self.graphWidget.plot(num, n0, pen=pen)
+
+        self.layout = QGridLayout() 
         
+        self.Vlayout0 = QVBoxLayout()
+        self.Vlayout1 = QVBoxLayout()
+
+        widget.setLayout(self.layout)
+        self.layout.addLayout(self.Vlayout0, 0,0)
+        self.Vlayout0.addWidget(self.unmixLabel, alignment = (Qt.AlignmentFlag.AlignCenter))
+        
+        self.layout.addLayout(self.Vlayout1, 0, 1)
+        self.Vlayout1.addWidget(self.graphWidget,alignment = (Qt.AlignmentFlag.AlignCenter))
+        
+        self.setCentralWidget(widget)
+
+
+        self.show()
+
         
 
 
