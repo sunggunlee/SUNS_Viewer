@@ -719,21 +719,65 @@ class Main(QMainWindow):
         self.td.show()
         
         self.graphWidget = pg.PlotWidget()
-        unmixed_traces = scipy.io.loadmat('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/TUnCaT/data/unmixed_traces/alpha= 1.000/YST_part22.mat')['traces_nmfdemix']
+        self.graphWidget1 = pg.PlotWidget()
+        self.graphWidget2 = pg.PlotWidget()
 
-        n0 = unmixed_traces[:,0]
+        unmixed_traces = scipy.io.loadmat('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/TUnCaT/data/unmixed_traces/alpha= 1.000/YST_part22.mat')['traces_nmfdemix']
         num = np.arange(0,unmixed_traces.shape[0])
 
+        n0 = unmixed_traces[:,0]
+        n1 = unmixed_traces[:,1]
+        n2 = unmixed_traces[:,2]
+        #n3 = unmixed_traces[:,3]
+
+
         pen = pg.mkPen(color=(255, 0, 0))
+        pen1 = pg.mkPen(color=(0, 255, 0))
+        pen2 = pg.mkPen(color=(0, 0, 255))
+
+
 
 
         self.graphWidget.setBackground('w')
-        self.graphWidget.plot(num, n0, pen=pen)
+        self.graphWidget1.setBackground('w')
+        self.graphWidget2.setBackground('w')
 
-        self.sublayoutBot = QHBoxLayout()
+        self.graphWidget.plot(num, n0, pen=pen)
+        self.graphWidget1.plot(num, n1, pen=pen1)
+        self.graphWidget2.plot(num, n2, pen=pen2)
+        #self.graphWidget.plot(num, n0, pen=pen)
+
+        self.graphWidget.setFixedHeight(100)
+        self.graphWidget1.setFixedHeight(100)
+        self.graphWidget2.setFixedHeight(100)
+
+        self.graphWidgetLab = QLabel("Neuron 0")
+        self.graphWidget1Lab = QLabel("Neuron 1")
+        self.graphWidget2Lab = QLabel("Neuron 2")
+
+
+
+        
+        self.sublayoutBot = QVBoxLayout()
+        self.sublayoutBotL = QVBoxLayout()
+
+
         self.layout.addLayout(self.sublayoutBot, 5,1, 1, 3)
+        self.layout.addLayout(self.sublayoutBotL, 5,0)
+
 
         self.sublayoutBot.addWidget(self.graphWidget)
+        self.sublayoutBot.addWidget(self.graphWidget1)
+        self.sublayoutBot.addWidget(self.graphWidget2)
+
+        self.sublayoutBotL.addWidget(self.graphWidgetLab, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.sublayoutBotL.addWidget(self.graphWidget1Lab, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.sublayoutBotL.addWidget(self.graphWidget2Lab, alignment = (Qt.AlignmentFlag.AlignRight))
+
+        self.sublayoutBot.addStretch()  #Aligns them to the top
+        
+
+
 
         
   
@@ -1521,6 +1565,31 @@ class Temp_Unmix(QMainWindow):
     def temp_unmix_start(self):
         self.unmixVideo = settings.myList['video_name'] 
         print("The video being temporally unmixed is: ", self.unmixVideo)
+        
+        AlphaText = self.listAlpha.text().split(',')
+
+        AlphaList = []
+        for alphaVal in AlphaText:
+            AlphaList.append(float(alphaVal))
+        print(AlphaList)
+
+        
+        settings.Params_unmix['list_alpha'] = AlphaList
+        settings.Params_unmix['multi_alpha'] = True if self.multiAlpha.isChecked()==True else False
+        settings.Params_unmix['Qclip'] = int(self.Qclip.text())
+        settings.Params_unmix['th_pertmin'] = int(self.thpertmin.text())
+        settings.Params_unmix['epsilon'] = int(self.epsilon.text())
+        settings.Params_unmix['th_residual'] = int(self.thresidual.text())
+        settings.Params_unmix['nbin'] = int(self.nbin.text())
+        if (self.binOptionDown.isChecked() == True):
+            settings.Params_unmix['bin_option'] = 'downsample'
+        elif (self.binOptionMean.isChecked() == True):
+            settings.Params_unmix['bin_option'] = 'down'
+        elif (self.binOptionSum.isChecked() == True):
+            settings.Params_unmix['bin_option'] = 'sum' 
+        settings.Params_unmix['flexible_alpha'] = True if self.flexibleAlpha.isChecked()==True else False
+        
+        print("Params_unmix:", settings.Params_unmix)
 
         #Edit the FinalMasks to be correct format for TunCat
         print("Generating corresponding FinalMasks...")
@@ -1529,6 +1598,7 @@ class Temp_Unmix(QMainWindow):
         print(Masks.shape)
         scipy.io.savemat(settings.myList['TUN_path'] + '/data/FinalMasks_' + settings.myList['video_name'] + '.mat', \
             {'FinalMasks':Masks.astype(bool)}, do_compression=True)
+        print("FinalMasks Generated")
         
         
         #RUN TunCat
@@ -1536,6 +1606,14 @@ class Temp_Unmix(QMainWindow):
         #WILL NEED TO EDIT THIS IN THE FUTURE
         with open(settings.myList['TUN_path'] + '/demo_TUnCaT_GUI.py') as f:
             exec(f.read())
+
+        unmix_Message = QMessageBox()
+        unmix_Message.setWindowTitle("SUNS GUI")
+        unmix_Message.setText("Unmixed traces have been generated")
+        unmix_Message.setIcon(QMessageBox.Information)
+        x = unmix_Message.exec_()
+        
+            
 
         
         
