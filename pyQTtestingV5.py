@@ -3,15 +3,21 @@ from PyQt5.QtCore import Qt, pyqtSignal, QT_VERSION_STR
 
 # importing system
 import sys
+import os.path
+import settings 
+
+
+settings.myList['base_path'] = os.getcwd()
 sys.path.append('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS')
-from suns.run_suns import suns_batch
+
+#from suns.run_suns import suns_batch
 import multiprocessing as mp
+
 #from suns.PreProcessing.preprocessing_functions import preprocess_video
 #from demo.train_1_test_3.demo_train_CNN_params_1to3 import *
 import demo
-import os.path
+#import os.path
 
-# importing numpy as np
 import numpy as np
 import h5py
 import mat73
@@ -19,7 +25,6 @@ from scipy.ndimage.morphology import binary_erosion
 import scipy.io
 from scipy.io import savemat, loadmat
 import cv2
-import settings 
 
 # importing pyqtgraph as pg
 import pyqtgraph as pg
@@ -27,7 +32,7 @@ from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 import pyqtgraph.ptime as ptime
 cwd = os.getcwd()
-print("Current working directory is", cwd)
+#print("Current working directory is", cwd)
 
 # Image View class
 class ImageView(pg.ImageView):
@@ -79,7 +84,7 @@ class Main(QMainWindow):
         self.preProcess.clicked.connect(self.open_pre_process)
 
         self.cellSeg = QPushButton('Cell Segmentation')
-        self.cellSeg.setEnabled(True)
+        self.cellSeg.setEnabled(False)
         self.cellSeg.clicked.connect(self.open_cell_seg)
 
         self.tempunmix = QPushButton('Temporal Unmixing')
@@ -188,6 +193,7 @@ class Main(QMainWindow):
         self.img2 = pg.ImageItem(border = 'w')
         self.img3 = pg.ImageItem(border='w')
         self.img4 = pg.ImageItem(border ='w')
+        self.img5 = pg.ImageItem(border = 'w')
 
         #self.img3.setCompositionMode(QPainter.CompositionMode.CompositionMode_Overlay)
         #self.img3.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
@@ -199,7 +205,9 @@ class Main(QMainWindow):
         self.view.addItem(self.img)
         self.view2.addItem(self.img2)
         self.view.addItem(self.img3)
-        self.view.addItem(self.img4)
+        self.view2.addItem(self.img4)
+        self.view2.addItem(self.img5)
+
        
  
         # Set initial view bounds
@@ -316,19 +324,39 @@ class Main(QMainWindow):
             self.img2.setImage(self.data2[self.i])
         if self.GTon == True and settings.myList['GTpred'] == True:
             self.img.clear()
-            self.img3.setImage(self.result[self.i])
+            self.img3.setImage(self.rawGTall[self.i])
+            self.img2.clear()
+            self.img4.setImage(self.preGTall[self.i])
+            #if self.preOn == True: 
+                
+                
+                #self.img4.setImage(self.preGTall[self.i])
+
+            """
+            try: 
+                
+                self.img4.setImage(self.preGTall[self.i])
+            except IndexError:
+                self.img4.clear()
             #self.img3.setOpacity(0.2)
+            """
         if self.TempOn == True: 
             self.img4.setImage(self.tempOnVid[:,:,self.i])
 
             #self.img4.setOpacity(0.4)
             #self.img.setOpts
+        if (self.i == self.data.shape[0]):
+            self.i = 0
+            self.play()
         # creating new value of i
+
         self.i = (self.i + 1) % self.data.shape[0]
         
         # creating a qtimer
         if self.on == False: 
             return False
+        
+        
         QTimer.singleShot(20, self.updateData) #milliseconds change for fps 
 
         #print(self.i)
@@ -342,12 +370,16 @@ class Main(QMainWindow):
         self.fps = self.fps * 0.9 + fps2 * 0.1
         #print(self.fps)   
         #print("Current Frame:", self.i) #Keep track of the frame
+        #self.currentFrameLabel.setText("Frame: "+ str(self.i+1) + "/" + str(self.data.shape[0]))
+        #self.showFrame()
+
         self.currentFrameLabel.setText("Frame: "+ str(self.i+1) + "/" + str(self.data.shape[0]))
         self.showFrame()
 
              
     def play(self):
         print("Pressed")
+
         #print("Min,max", self.img2.quickMinMax())
 
         if self.on == True:
@@ -402,7 +434,7 @@ class Main(QMainWindow):
         all_maskedges[all_maskedges == 0] = 100   #adjusts the brightness of edge neurons  higher is dimmer
 
         print("all_maskedges shape is:", all_maskedges.shape)
-  #______________________________________
+  #---------------------------------------------------
         
         #hf_in = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/YST_part11.h5', 'r')
         hf_in = h5py.File(self.fileName, 'r')
@@ -413,7 +445,8 @@ class Main(QMainWindow):
         #a = mov[0]
         #a=a.reshape(88, 120) # this is the size of my pictures
 
-        self.result = []
+        self.rawGTall = []
+        self.preGTall = []
 
         a = mov[:,:,0]
         #im=plt.imshow(a, cmap='gray')
@@ -431,17 +464,65 @@ class Main(QMainWindow):
 
             #im.set_data(rgb_image)
             #im.set_data(my_fake_rgb_image)
-            self.result.append(my_fake_rgb_image)
+            self.rawGTall.append(my_fake_rgb_image)
             #plt.pause(0.02)
         #plt.show()
-        self.result = np.array(self.result)
-        self.result = self.result.transpose(0,2,1,3)
+        print("rgb_image_pre shape:", rgb_image.shape)
+        print("my_fake_rgb_image_pre shape:", my_fake_rgb_image.shape)
+        self.rawGTall = np.array(self.rawGTall)
+        self.rawGTall = self.rawGTall.transpose(0,2,1,3)
    
-        print(self.result.shape)
+        print(self.rawGTall.shape)
 
+        try: 
+            """preprocess_data = settings.myData['preprocess_data'].transpose(2,1,0)
+            print("Dimensions of pre:", preprocess_data.shape)
+            for frame_pre in range(0, preprocess_data.shape[2]):
+                nextFrame_pre = preprocess_data[:,:,frame_pre]
+                maxVal_pre = nextFrame_pre.max()
+                nextFrame_pre = (nextFrame_pre/maxVal_pre*255).astype(np.uint8)
+                rgb_image_pre = np.array([nextFrame_pre]*3).transpose(1,2,0)
+                my_fake_rgb_image_pre = np.array([nextFrame_pre]*3 + [all_maskedges]).transpose(1,2,0)
+                self.preGTall.append(my_fake_rgb_image_pre)
+            #im.set_data(rgb_image)
+            #im.set_data(my_fake_rgb_image)
+            
+            #plt.pause(0.02)
+            self.preGTall = np.array(self.preGTall)
+            self.preGTall = self.preGTall.transpose(0,2,1,3)"""
+
+            preprocess_data = settings.myData['preprocess_data'].copy()
+            all_maskedges = all_maskedges.transpose((1,0))
+            print("Dimensions of pre:", preprocess_data.shape)
+            for frame_pre in range(0, preprocess_data.shape[0]):
+                nextFrame_pre = preprocess_data[frame_pre,:,:]
+                maxVal_pre = nextFrame_pre.max()
+                nextFrame_pre = (nextFrame_pre/maxVal_pre*255).astype(np.uint8)
+                #print(nextFrame_pre)
+                rgb_image_pre = np.array([nextFrame_pre]*3)
+                
+                my_fake_rgb_image_pre = np.array([nextFrame_pre]*3 + [all_maskedges])
+                self.preGTall.append(my_fake_rgb_image_pre)
+            #im.set_data(rgb_image)
+            #im.set_data(my_fake_rgb_image)
+            
+            #plt.pause(0.02)
+            print("rgb_image_pre shape:", rgb_image_pre.shape)
+            print("my_fake_rgb_image_pre shape:", my_fake_rgb_image_pre.shape)
+
+
+            self.preGTall = np.array(self.preGTall)
+            self.preGTall = self.preGTall.transpose(0,2,3,1)
+   
+            print(self.preGTall.shape)
+
+        except AttributeError:
+            print("Preprocess video has not been generated yet. The masks will only be displayed on the raw video")
+                  
+        
 
         print(self.GTon)
-        print("Min,max", self.img2.quickMinMax())
+        #print("Min,max", self.img2.quickMinMax())
 
     def GTtempon(self):   #NEED TO FIX THIS NOW
         print("GT Masks Temporarily On")
@@ -717,7 +798,8 @@ class Main(QMainWindow):
     def open_temp_unmix(self):
         self.td = Temp_Unmix(self)
         self.td.show()
-        
+    
+    def display_traces(self):
         self.graphWidget = pg.PlotWidget()
         self.graphWidget1 = pg.PlotWidget()
         self.graphWidget2 = pg.PlotWidget()
@@ -734,8 +816,6 @@ class Main(QMainWindow):
         pen = pg.mkPen(color=(255, 0, 0))
         pen1 = pg.mkPen(color=(0, 255, 0))
         pen2 = pg.mkPen(color=(0, 0, 255))
-
-
 
 
         self.graphWidget.setBackground('w')
@@ -756,8 +836,6 @@ class Main(QMainWindow):
         self.graphWidget2Lab = QLabel("Neuron 2")
 
 
-
-        
         self.sublayoutBot = QVBoxLayout()
         self.sublayoutBotL = QVBoxLayout()
 
@@ -775,7 +853,8 @@ class Main(QMainWindow):
         self.sublayoutBotL.addWidget(self.graphWidget2Lab, alignment = (Qt.AlignmentFlag.AlignRight))
 
         self.sublayoutBot.addStretch()  #Aligns them to the top
-        
+
+             
 
 
 
@@ -929,7 +1008,8 @@ class Pre_Process_Dialog(QMainWindow):
         settings.Params_pre['num_median_approx'] = int(self.numMedian.text())
         settings.Params_pre['Poisson_filt'] = Poisson_filt_default if self.defaultKernel.isChecked() == True else Poisson_filt_exp
         self.parent.pre_process()
-        
+        self.parent.cellSeg.setEnabled(True)
+
         print(settings.Params_pre)
 
         #self.preProcessQ.setGeometry(QRect(100, 100, 400, 200))
@@ -990,8 +1070,15 @@ class Cell_Seg_Dialog(QMainWindow):
         self.Hypelabel.setFont(myFont)
 
 
+        self.saveFileLabel = QLabel("Save Mask:")
+        #self.saveFileLabel.setFixedWidth(100)
+        self.saveFileName = QLineEdit('Output_Masks_'+ settings.myList['video_name'])
+        #self.minAreaVal.setMaximumWidth(240)
+        self.saveFileName.setFixedWidth(200)
+
+
         self.minAreaLabel = QLabel("Min Area:")
-        self.minAreaLabel.setFixedWidth(150)
+        #self.minAreaLabel.setFixedWidth(150)
         self.minAreaVal = QLineEdit('34.0')
         #self.minAreaVal.setMaximumWidth(240)
         self.minAreaVal.setFixedWidth(150)
@@ -1051,6 +1138,7 @@ class Cell_Seg_Dialog(QMainWindow):
         self.Vlayout0 = QVBoxLayout()
         self.Vlayout1 = QVBoxLayout()
 
+        self.HlayoutL = QHBoxLayout()
         self.Hlayout0 = QHBoxLayout()
         self.Hlayout1 = QHBoxLayout()
         self.Hlayout2 = QHBoxLayout()
@@ -1068,6 +1156,10 @@ class Cell_Seg_Dialog(QMainWindow):
         self.Vlayout0.addWidget(self.modelButton, alignment = (Qt.AlignmentFlag.AlignCenter))
         self.Vlayout0.addWidget(self.addParams, alignment = (Qt.AlignmentFlag.AlignCenter))
         self.Vlayout0.addWidget(self.genMasks, alignment = (Qt.AlignmentFlag.AlignCenter))
+        self.Vlayout0.addLayout(self.HlayoutL)
+        self.HlayoutL.addWidget(self.saveFileLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.HlayoutL.addWidget(self.saveFileName, alignment = (Qt.AlignmentFlag.AlignLeft))
+
 
         self.layout.addLayout(self.Vlayout1, 0, 1)
         self.Vlayout1.addWidget(self.Hypelabel,alignment = (Qt.AlignmentFlag.AlignCenter))
@@ -1315,10 +1407,16 @@ class Cell_Seg_Dialog(QMainWindow):
         print("Getting Masks")
         settings.myList['GTpred'] = True
         print("State of self.GTpred", settings.myList['GTpred'])
+        from suns.run_suns import suns_batch
         
+        #sys.path.append(settings.myList['SUNS_path'] + '/suns') # the path containing "suns" folder
+        #sys.path.append('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS')
+        #os.environ['KERAS_BACKEND'] = 'tensorflow'
 
-        os.chdir("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo")
-
+        #os.chdir(settings.myList['SUNS_path'] + '/suns')
+        #print("the current working directory:", os.getcwd())
+        #print("The system paths:", sys.path)
+        
         #------------Obtained from demo_test_batch.py 
         #Exp_ID is the pre-processed test video 
 
@@ -1405,19 +1503,21 @@ class Cell_Seg_Dialog(QMainWindow):
         print(type(self.Params_post['thresh_consume']))
         print(type(self.Params_post['cons']))
 
+        """
         filename, _ = QFileDialog.getSaveFileName(self, "Save output mask file", "", "MATLAB Data (*.mat)")
         
         maskSaveComponents = filename.split('/')
         
         maskSave = maskSaveComponents[-1].rsplit('.', -1)  #Obtain actual file name
-        """print(maskSaveComponents[0:-2])
+        print(maskSaveComponents[0:-2])
         print(maskSave[0])
         if filename:
             print(filename)
-            print(_)"""
+            print(_)
         maskSavePath = '/'.join(maskSaveComponents[0:-1])
-        
-        savemat(os.path.join(maskSavePath, maskSave[0] + '.mat'), \
+        """
+        maskSavePath = settings.myList['SUNS_path'] + '/demo/data/noSF/output_masks'
+        savemat(os.path.join(maskSavePath, self.saveFileName.text() + '.mat'), \
             {'Masks':Masks, 'times_active':times_active}, do_compression=True)
 
         gen_Message = QMessageBox()
@@ -1426,6 +1526,19 @@ class Cell_Seg_Dialog(QMainWindow):
         gen_Message.setIcon(QMessageBox.Information)
         x = gen_Message.exec_()
 
+
+
+
+        #------------------
+        import tensorflow as tf
+        print("GPU space used by tensorflow", tf.config.experimental.get_memory_usage())
+
+
+
+        
+        
+        
+        
 class Temp_Unmix(QMainWindow):
     def __init__(self, parent):
         super(Temp_Unmix, self).__init__(parent)
@@ -1612,6 +1725,11 @@ class Temp_Unmix(QMainWindow):
         unmix_Message.setText("Unmixed traces have been generated")
         unmix_Message.setIcon(QMessageBox.Information)
         x = unmix_Message.exec_()
+
+        self.parent.display_traces()
+        #Automatically displays the unmixed traces of first three neurons
+        
+        
         
             
 
