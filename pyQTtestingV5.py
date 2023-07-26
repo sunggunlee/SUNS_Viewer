@@ -225,9 +225,9 @@ class Main(QMainWindow):
             self.GTon = False
             self.TempOn = False
         # getting time
-        self.updateTime = ptime.time()
+        #self.updateTime = ptime.time()
         # fps
-        self.fps = 0
+        #self.fps = 0
         
 
         #%% Layout 
@@ -283,6 +283,7 @@ class Main(QMainWindow):
 
         # showing all the widgets
         self.show()
+        print("Free GPU Memory:", get_gpu_memory(), " MB")
  
 #%% Functions
     def load_data(self, fileName=''):
@@ -361,13 +362,13 @@ class Main(QMainWindow):
 
         #print(self.i)
         # getting current time
-        now = ptime.time()
+        #now = ptime.time()
         # temporary fps
-        fps2 = 1 / (now - self.updateTime)
+        #fps2 = 1 / (now - self.updateTime)
         # updating the time
-        self.updateTime = now
+        #self.updateTime = now
         # setting original fps value
-        self.fps = self.fps * 0.9 + fps2 * 0.1
+        #self.fps = self.fps * 0.9 + fps2 * 0.1
         #print(self.fps)   
         #print("Current Frame:", self.i) #Keep track of the frame
         #self.currentFrameLabel.setText("Frame: "+ str(self.i+1) + "/" + str(self.data.shape[0]))
@@ -977,6 +978,10 @@ class Pre_Process_Dialog(QMainWindow):
     def pre_process_start(self, parent):
         
         print(self.parent)
+        print("Emptying pre-process data...")
+        settings.myData['preprocess_data'] = 0
+
+        print("Free GPU Memory:", get_gpu_memory(), " MB")
 
         filename_TF_template = settings.myList['SUNS_path']+'/demo/YST_spike_tempolate.h5' # File name storing the temporal filter kernel
         h5f = h5py.File(filename_TF_template,'r')
@@ -1011,6 +1016,7 @@ class Pre_Process_Dialog(QMainWindow):
         self.parent.cellSeg.setEnabled(True)
 
         print(settings.Params_pre)
+        print("Free GPU Memory:", get_gpu_memory(), " MB")
 
         #self.preProcessQ.setGeometry(QRect(100, 100, 400, 200))
         
@@ -1407,7 +1413,9 @@ class Cell_Seg_Dialog(QMainWindow):
         print("Getting Masks")
         settings.myList['GTpred'] = True
         print("State of self.GTpred", settings.myList['GTpred'])
-        from suns.run_suns import suns_batch
+        from suns.run_suns_GUI import suns_batch
+
+        
         
         #sys.path.append(settings.myList['SUNS_path'] + '/suns') # the path containing "suns" folder
         #sys.path.append('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS')
@@ -1486,6 +1494,9 @@ class Cell_Seg_Dialog(QMainWindow):
 
         print("self.fileName_CNN is:", self.filename_CNN)
         
+        print("Free GPU Memory:", get_gpu_memory(), " MB")
+
+        
         Masks, Masks_2, times_active, time_total, time_frame = suns_batch(
             self.dir_video, Exp_ID, self.filename_CNN, self.Params_pre, self.Params_post, batch_size_eval, \
             useSF=useSF, useTF=useTF, useSNR=useSNR, med_subtract=med_subtract, \
@@ -1528,10 +1539,15 @@ class Cell_Seg_Dialog(QMainWindow):
 
 
 
+        
 
+        print("Free GPU Memory:", get_gpu_memory(), " MB")
         #------------------
-        import tensorflow as tf
-        print("GPU space used by tensorflow", tf.config.experimental.get_memory_usage())
+        """import tensorflow as tf
+        gpu_devices = tf.compat.v1.config.experimental.list_physical_devices('GPU')
+        if gpu_devices:
+            tf.compat.v1.config.experimental.get_memory_usage('GPU:0')"""
+        
 
 
 
@@ -1774,6 +1790,13 @@ if __name__ == '__main__':
     
     def edges_erosion(a):
         return a - binary_erosion(a).astype(a.dtype)
+    
+    import subprocess as sp
+    def get_gpu_memory():
+        command = "nvidia-smi --query-gpu=memory.free --format=csv"
+        memory_free_info = sp.check_output(command.split()).decode('ascii').split('\n')[:-1][1:]
+        memory_free_values = [int(x.split()[0]) for i, x in enumerate(memory_free_info)]
+        return memory_free_values
     #Mask_Numpy_seg = Mask_Numpy[:,:,1].astype(int)
 
     """
