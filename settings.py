@@ -10,7 +10,7 @@ global myList, myData, Params_Pre, Params_unmix
 myList = {'video_name':'', 'mask_path':'', 'GTpred': False, 'SUNS_path':'C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS', 
           'TUN_path': 'C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/TUnCaT', 'base_path':''}
 
-myData = {'preprocess_data': 0, 'spatial_weight':0, 'temp_data': 0, 'temporal_unmixing':0}
+myData = {'preprocess_data': 0, 'spatial_weight':0, 'temp_data': 0, 'temporal_unmixing':0, 'video_input': 0 , "start": 0}
 
 #%% myList
 #0 Preprocess video name

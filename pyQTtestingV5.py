@@ -25,12 +25,13 @@ from scipy.ndimage.morphology import binary_erosion
 import scipy.io
 from scipy.io import savemat, loadmat
 import cv2
+import random
 
 # importing pyqtgraph as pg
 import pyqtgraph as pg
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
-import pyqtgraph.ptime as ptime
+#import pyqtgraph.ptime as ptime
 cwd = os.getcwd()
 #print("Current working directory is", cwd)
 
@@ -195,6 +196,7 @@ class Main(QMainWindow):
         self.img4 = pg.ImageItem(border ='w')
         self.img5 = pg.ImageItem(border = 'w')
 
+
         #self.img3.setCompositionMode(QPainter.CompositionMode.CompositionMode_Overlay)
         #self.img3.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
         #self.img3.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
@@ -208,14 +210,17 @@ class Main(QMainWindow):
         self.view2.addItem(self.img4)
         self.view2.addItem(self.img5)
 
+        self.img2.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+        
        
- 
+        #self.img.setColorMap('magma')
         # Set initial view bounds
         #view.setRange(QRect(QPoint(0, 0), QSize(data.shape[1], data.shape[2])))
         #view2.setRange(QRect(QPoint(0, 0), QSize(data2.shape[1], data2.shape[2])))
 
         self.view.setRange(QRect(QPoint(0, 0), QSize(120, 88)))
         self.view2.setRange(QRect(QPoint(0, 0), QSize(120, 88)))
+
         # left, top, width and height integer
 
         # helps in incrementing
@@ -284,7 +289,8 @@ class Main(QMainWindow):
         # showing all the widgets
         self.show()
         print("Free GPU Memory:", get_gpu_memory(), " MB")
- 
+
+        
 #%% Functions
     def load_data(self, fileName=''):
         
@@ -310,6 +316,9 @@ class Main(QMainWindow):
             
             settings.myList['video_name'] = self.inputVideo[0]
 
+            self.img.setImage(self.data[0])
+            self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
+
 
 
             
@@ -320,14 +329,25 @@ class Main(QMainWindow):
     # method to update the data of image
     def updateData(self):
         ## Display the data
-        self.img.setImage(self.data[self.i])
+        if self.i == 0: 
+            self.on = False
+            self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
+        if self.on == True:
+            self.img.setImage(self.data[self.i])
         if self.preOn == True: 
+            #self.img4.setImage(self.data2[self.i])
+            #self.img2.setOpacity(0.2)
             self.img2.setImage(self.data2[self.i])
-        if self.GTon == True and settings.myList['GTpred'] == True:
+            
+        #if self.GTon == True and settings.myList['GTpred'] == True:
+        if self.GTon == True and self.TempOn == False: 
             self.img.clear()
-            self.img3.setImage(self.rawGTall[self.i])
-            self.img2.clear()
-            self.img4.setImage(self.preGTall[self.i])
+            self.img.setImage(self.rawGTall[self.i])
+            if self.preOn == True: 
+                self.img2.clear()
+                self.img2.setImage(self.preGTall[self.i])
+            #self.img2.clear()
+            #self.img4.setImage(self.preGTall[self.i])
             #if self.preOn == True: 
                 
                 
@@ -341,17 +361,20 @@ class Main(QMainWindow):
                 self.img4.clear()
             #self.img3.setOpacity(0.2)
             """
-        if self.TempOn == True: 
-            self.img4.setImage(self.tempOnVid[:,:,self.i])
+        if self.TempOn == True and self.GTon == False: 
+            self.img.clear()
+            self.img.setImage(self.tempOnVid[self.i])
 
             #self.img4.setOpacity(0.4)
             #self.img.setOpts
-        if (self.i == self.data.shape[0]):
-            self.i = 0
-            self.play()
+        
         # creating new value of i
-
-        self.i = (self.i + 1) % self.data.shape[0]
+        try:
+            self.i = (self.i + 1) % min(self.data.shape[0], self.data2.shape[0])
+        except AttributeError:
+            self.i = (self.i + 1) % self.data.shape[0]
+        
+        
         
         # creating a qtimer
         if self.on == False: 
@@ -412,88 +435,64 @@ class Main(QMainWindow):
             GTallon_error.setIcon(QMessageBox.Critical)
             x = GTallon_error.exec_()
 
-        YST_full = scipy.io.loadmat(self.userMaskLoc)
-        spatial_weights  = YST_full['Masks'].transpose((2,1,0))
-        spatial_weights = np.uint8(spatial_weights > 0.2)
 
-        maskedges = np.zeros((spatial_weights.shape[0], spatial_weights.shape[1], spatial_weights.shape[2]))
-        for i in range(0,spatial_weights.shape[2]):
-            #spatial_weight_seg = cv2.convertScaleAbs(spatial_weights[:,:,i])
-            maskedges[:,:,i] = cv2.Canny(spatial_weights[:,:,i], 0.1, 0.9)
+        #Converting video data to uint8 for RGB conversion
+        for frame in range(0,self.data.shape[0]):
+            self.data[frame,:,:] = (self.data[frame,:,:]/self.data[frame,:,:].max() * 255).astype(np.uint8)  
+        red = self.data.copy()
+        green = self.data.copy()
+        blue = self.data.copy()
 
-        all_maskedges = np.zeros((maskedges.shape[0], maskedges.shape[1]))
-        for neuron in range(0,maskedges.shape[2]):
-            all_maskedges += maskedges[:,:,neuron]
+        for neuron in self.neuron_colors.keys():
+            # 0--> R, 1 --> G, 2--> B, 3 --> rows, 4--> cols
+            red[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][0]
+            green[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][1]
+            blue[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][2]
 
-        all_maskedges[all_maskedges>=1] = 1
-
-        all_maskedges[all_maskedges == 1] = 2
-        all_maskedges[all_maskedges == 0] = 1
-        all_maskedges[all_maskedges == 2] = 0
-
-        all_maskedges = (all_maskedges*255).astype(np.uint8)
-        all_maskedges[all_maskedges == 0] = 100   #adjusts the brightness of edge neurons  higher is dimmer
-
-        print("all_maskedges shape is:", all_maskedges.shape)
-  #---------------------------------------------------
-        
-        #hf_in = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/YST_part11.h5', 'r')
-        hf_in = h5py.File(self.fileName, 'r')
-
-        mov = np.array(hf_in['mov'][:])
-        mov = mov.transpose(2,1,0)
-        print("Mov shape is:", mov.shape)
-        #a = mov[0]
-        #a=a.reshape(88, 120) # this is the size of my pictures
+        #a = np.array([red[:,:,0], green[:,:,0], blue[:,:,0]]).transpose(1,2,0)
 
         self.rawGTall = []
-        self.preGTall = []
-
-        a = mov[:,:,0]
-        #im=plt.imshow(a, cmap='gray')
-        zeros = np.ones((88,120)).astype(np.uint8) * 255
-        for frame in range(0,mov.shape[2]):
-            
-            nextFrame = mov[:,:,frame]
-            maxVal = nextFrame.max()
-            nextFrame = (nextFrame/maxVal*255).astype(np.uint8)
-            rgb_image = np.array([nextFrame]*3).transpose(1,2,0)
-
-            #my_fake_rgb_image = np.array([all_maskedges]*3 + [zeros]).transpose(1,2,0)
-            #my_fake_rgb_image = np.array([nextFrame]*3 + [zeros]).transpose(1,2,0)
-            my_fake_rgb_image = np.array([nextFrame]*3 + [all_maskedges]).transpose(1,2,0)
-
-            #im.set_data(rgb_image)
-            #im.set_data(my_fake_rgb_image)
-            self.rawGTall.append(my_fake_rgb_image)
-            #plt.pause(0.02)
-        #plt.show()
-        print("rgb_image_pre shape:", rgb_image.shape)
-        print("my_fake_rgb_image_pre shape:", my_fake_rgb_image.shape)
+        
+        for frame in range(0, self.data.shape[0]):
+            nextFrame = np.array([red[frame,:,:], green[frame,:,:], blue[frame,:,:]]).transpose(1,2,0)
+            self.rawGTall.append(nextFrame)
+        
         self.rawGTall = np.array(self.rawGTall)
-        self.rawGTall = self.rawGTall.transpose(0,2,1,3)
-   
-        print(self.rawGTall.shape)
+        print("Shape of raw all is:", self.rawGTall.shape)
 
         try: 
-            """preprocess_data = settings.myData['preprocess_data'].transpose(2,1,0)
-            print("Dimensions of pre:", preprocess_data.shape)
-            for frame_pre in range(0, preprocess_data.shape[2]):
-                nextFrame_pre = preprocess_data[:,:,frame_pre]
-                maxVal_pre = nextFrame_pre.max()
-                nextFrame_pre = (nextFrame_pre/maxVal_pre*255).astype(np.uint8)
-                rgb_image_pre = np.array([nextFrame_pre]*3).transpose(1,2,0)
-                my_fake_rgb_image_pre = np.array([nextFrame_pre]*3 + [all_maskedges]).transpose(1,2,0)
-                self.preGTall.append(my_fake_rgb_image_pre)
-            #im.set_data(rgb_image)
-            #im.set_data(my_fake_rgb_image)
-            
-            #plt.pause(0.02)
-            self.preGTall = np.array(self.preGTall)
-            self.preGTall = self.preGTall.transpose(0,2,1,3)"""
-
             preprocess_data = settings.myData['preprocess_data'].copy()
-            all_maskedges = all_maskedges.transpose((1,0))
+            print("Preprocess data shape:", preprocess_data.shape)
+
+            for frame in range(0,preprocess_data.shape[0]):
+                preprocess_data[frame,:,:] = (preprocess_data[frame,:,:]/preprocess_data[frame,:,:].max() * 255).astype(np.uint8)  
+            red = preprocess_data.copy()
+            green = preprocess_data.copy()
+            blue = preprocess_data.copy()
+
+            for neuron in self.neuron_colors.keys():
+                # 0--> R, 1 --> G, 2--> B, 3 --> rows, 4--> cols
+                red[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][0]
+                green[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][1]
+                blue[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][2]
+            
+            self.preGTall = []
+
+            for frame in range(0, preprocess_data.shape[0]):
+                nextFrame = np.array([red[frame,:,:], green[frame,:,:], blue[frame,:,:]]).transpose(1,2,0)
+                self.preGTall.append(nextFrame)
+            
+            self.preGTall = np.array(self.preGTall)
+            print("Shape of pre all is:", self.preGTall.shape)
+        
+        
+            
+            
+            """
+            for frame in range(0,preprocess_data.shape[0]):
+                self.data[frame,:,:] = (self.data[frame,:,:]/self.data[frame,:,:].max() * 255).astype(np.uint8)
+
+
             print("Dimensions of pre:", preprocess_data.shape)
             for frame_pre in range(0, preprocess_data.shape[0]):
                 nextFrame_pre = preprocess_data[frame_pre,:,:]
@@ -516,6 +515,7 @@ class Main(QMainWindow):
             self.preGTall = self.preGTall.transpose(0,2,3,1)
    
             print(self.preGTall.shape)
+            """
 
         except AttributeError:
             print("Preprocess video has not been generated yet. The masks will only be displayed on the raw video")
@@ -547,7 +547,6 @@ class Main(QMainWindow):
             for neuron in range(0,maskedges.shape[2]):
                 all_maskedges += maskedges[:,:,neuron]
                 
-            #plt.imshow(maskedges[:,:,1])
 
             temp_data = YST_full['times_active'][0]
 
@@ -558,67 +557,48 @@ class Main(QMainWindow):
                     zero_template[:,:,frame] += maskedges[:,:,num_neuron]
 
             #self.tempOnVid = np.array(zero_template).transpose(2,1,0)
+            self.tempOnVid = []
 
-            self.tempOnVid = np.array(zero_template.transpose(2,1,0))
-            print(self.tempOnVid.shape)
-            print(self.data.shape)
-            self.TempOn = True
+            firstTempFrame = (self.data[0,:,:]/self.data[0,:,:].max() * 255).astype(np.uint8)
+            raw_data = self.data.copy().transpose(2,1,0)
+            print(raw_data.shape)
+            for frame in range(0, self.data.shape[0]):
+                nextTemp = zero_template[:,:,frame]
+                maxValTemp = nextTemp.max()
+                if maxValTemp != 0: 
+                    nextTemp = (nextTemp/maxValTemp*255).astype(np.uint8)
+                else: 
+                    nextTemp = nextTemp.astype(np.uint8)
+                nextTemp[nextTemp == 255] = 2
+                nextTemp[nextTemp == 0] = 255
+                nextTemp[nextTemp == 2] = 0
 
-            self.tempOnVid[self.tempOnVid>=1] = 1
-            
-            self.tempOnVid[self.tempOnVid == 1] = 2
-            self.tempOnVid[self.tempOnVid == 0] = 1
-            self.tempOnVid[self.tempOnVid == 2] = 0
-
-
-            self.tempOnVid = (self.tempOnVid*255).astype(np.uint8)
-            self.tempOnVid[self.tempOnVid == 0] = 20   #adjusts the brightness of edge neurons  higher is dimmer
-
-            self.tempOnVid = self.tempOnVid.transpose(2,1,0)
-            print("self.tempOnVid shape is:", self.tempOnVid.shape)
-
-            hf_in = h5py.File(self.fileName, 'r')
-            mov = np.array(hf_in['mov'][:])
-            mov = mov.transpose(2,1,0)
-            print("Mov shape is:", mov.shape)
-            #a = mov[0]
-            #a=a.reshape(88, 120) # this is the size of my pictures
-
-            self.result_tempOnly = []
-
-            a = mov[:,:,0]
-            #im=plt.imshow(a, cmap='gray')
-            zeros = np.ones((88,120)).astype(np.uint8) * 255
-            for frame in range(0,mov.shape[2]):
+                nextTemp[nextTemp == 0] = 50
+                nextFrame = raw_data[:,:,frame]
                 
-                nextFrame = mov[:,:,frame]
+
                 maxVal = nextFrame.max()
                 nextFrame = (nextFrame/maxVal*255).astype(np.uint8)
-                nextTemp = self.tempOnVid[:,:,frame]
+                
                 rgb_image = np.array([nextFrame]*3).transpose(1,2,0)
-
-                #my_fake_rgb_image = np.array([all_maskedges]*3 + [zeros]).transpose(1,2,0)
-                #my_fake_rgb_image = np.array([nextFrame]*3 + [zeros]).transpose(1,2,0)
                 my_fake_rgb_image = np.array([nextFrame]*3 + [nextTemp]).transpose(1,2,0)
+                self.tempOnVid.append(my_fake_rgb_image)
 
-                #im.set_data(rgb_image)
-                #im.set_data(my_fake_rgb_image)
-                self.result_tempOnly.append(my_fake_rgb_image)
-                #plt.pause(0.02)
-            #plt.show()
-            print("rgb image shape:", rgb_image.shape)
-            print("my_fake_rgb_image shape:", my_fake_rgb_image.shape)
-            self.result_tempOnly = np.array(self.result_tempOnly)
-            self.result_tempOnly = self.result_tempOnly.transpose(0,2,1,3)
-            print(self.result_tempOnly.shape)
-
-            #---------------------------------#
+            self.tempOnVid = np.array(self.tempOnVid)
+            self.tempOnVid = self.tempOnVid.transpose(0,2,1,3)
+            print("Data shape:", self.data.shape) # (3000,120,88)
+            print("Temp Array Shape:", zero_template.shape) # (88,120,3000)
+            print("rgb_image", rgb_image.shape)
+            print("my_fake_rgb", my_fake_rgb_image.shape)
+            print("Full Video Dim:", self.tempOnVid.shape)
+            
+            self.TempOn = True
             
             
         else: 
             self.TempOn = False
             self.img4.clear()
-        print("Shape:", self.tempOnVid.shape)
+        #print("Shape:", self.tempOnVid.shape)
 
         print(self.TempOn)
 
@@ -629,7 +609,6 @@ class Main(QMainWindow):
         print("Pre-Processed Pressed")
         #self.preProcessQ.setGeometry(QRect(100, 100, 400, 200))
         #self.preProcessQ.show()
-        
         if self.preOn == False: 
             self.preOn = True
             self.i = 0 #Resets to 0 but doesnt have to
@@ -638,21 +617,27 @@ class Main(QMainWindow):
 
             os.chdir('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_3_test_1')
             #WILL NEED TO EDIT THIS IN THE FUTURE
-            with open("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_3_test_1/demo_train_CNN_params_GUI.py") as f:
-                exec(f.read())
-
+            with open("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_3_test_1/demo_train_CNN_params_GUI.py") as d:
+                exec(d.read())
+            
             #Load data from global variable
             #self.data2 = settings.myData[0]
             
             self.data2 = settings.myData['preprocess_data']
             self.layout.addWidget(self.preVidLabel,3,2,alignment=Qt.AlignmentFlag.AlignCenter)
             self.img2.setImage(self.data2[self.i])
+            
+
+            self.updateData()
+            
 
         else:
             print("Removing")
             self.preOn = False
             self.img2.clear()
             self.layout.removeWidget(self.preVidLabel)  #Not working not sure
+
+            self.updateData()
         
         os.chdir(cwd)   #Change current directory back 
         #IMPORT SUNS AND DO PREPROCESSING
@@ -775,6 +760,32 @@ class Main(QMainWindow):
             print(settings.myList['mask_path'])
             #YST11_temp_data = scipy.io.loadmat(userMaskLoc)
             #self.loadMaskLabel.setText(self.userMaskLoc[0])
+
+            YST_full = scipy.io.loadmat(self.userMaskLoc)
+            spatial_weights  = YST_full['Masks'].transpose((2,1,0))
+            spatial_weights = np.uint8(spatial_weights > 0.2)
+
+            # maskedges stores all the neuron edges in the mask
+            maskedges = np.zeros((spatial_weights.shape[0], spatial_weights.shape[1], spatial_weights.shape[2]))
+            for i in range(0,spatial_weights.shape[2]):
+                #spatial_weight_seg = cv2.convertScaleAbs(spatial_weights[:,:,i])
+                maskedges[:,:,i] = cv2.Canny(spatial_weights[:,:,i], 0.1, 0.9)
+
+            """all_maskedges = np.zeros((maskedges.shape[0], maskedges.shape[1]))
+            for neuron in range(0,maskedges.shape[2]):
+                all_maskedges += maskedges[:,:,neuron]
+
+            all_maskedges[all_maskedges>=1] = 1"""
+
+            #neuron colors: {R, G, B, rows, cols}
+            self.neuron_colors = {}
+            for neuron in range(0,maskedges.shape[2]):
+                name = 'n{}'.format(neuron)
+                rows,cols = np.where(maskedges[:,:,neuron] == 255) 
+                self.neuron_colors[name] = [random.randint(0,255),random.randint(0,255),random.randint(0,255), rows,cols]
+
+
+
             maskLabel = QMessageBox()
             maskLabel.setWindowTitle("SUNS GUI")
             maskLabel.setText(self.userMaskName[0] + ' has been loaded')
@@ -1536,8 +1547,6 @@ class Cell_Seg_Dialog(QMainWindow):
         gen_Message.setText("GT Mask Predictions have been generated and saved.")
         gen_Message.setIcon(QMessageBox.Information)
         x = gen_Message.exec_()
-
-
 
         
 
