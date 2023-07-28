@@ -345,28 +345,16 @@ class Main(QMainWindow):
             self.img.setImage(self.rawGTall[self.i])
             if self.preOn == True: 
                 self.img2.clear()
-                self.img2.setImage(self.preGTall[self.i])
-            #self.img2.clear()
-            #self.img4.setImage(self.preGTall[self.i])
-            #if self.preOn == True: 
-                
-                
-                #self.img4.setImage(self.preGTall[self.i])
+                #self.img2.setImage(self.preGTall[self.i])
+                self.img2.setImage(self.preprocess_data[self.i])
 
-            """
-            try: 
-                
-                self.img4.setImage(self.preGTall[self.i])
-            except IndexError:
-                self.img4.clear()
-            #self.img3.setOpacity(0.2)
-            """
+        if self.TempOn == True and self.GTon == True: 
+            self.img.clear()
+            self.img.setImage(self.rawGTboth[self.i])
+
         if self.TempOn == True and self.GTon == False: 
             self.img.clear()
-            self.img.setImage(self.tempOnVid[self.i])
-
-            #self.img4.setOpacity(0.4)
-            #self.img.setOpts
+            self.img.setImage(self.rawGTtempOnly[self.i])
         
         # creating new value of i
         try:
@@ -426,7 +414,7 @@ class Main(QMainWindow):
             self.GTon = True
         else: 
             self.GTon = False
-            self.img3.clear()
+            self.img.clear()
         
         if settings.myList['GTpred'] == False: 
             GTallon_error = QMessageBox()
@@ -461,11 +449,21 @@ class Main(QMainWindow):
         print("Shape of raw all is:", self.rawGTall.shape)
 
         try: 
-            preprocess_data = settings.myData['preprocess_data'].copy()
+            self.preprocess_data = settings.myData['preprocess_data'].copy()
+            self.preprocess_data = np.array(self.preprocess_data)
             print("Preprocess data shape:", preprocess_data.shape)
 
             for frame in range(0,preprocess_data.shape[0]):
                 preprocess_data[frame,:,:] = (preprocess_data[frame,:,:]/preprocess_data[frame,:,:].max() * 255).astype(np.uint8)  
+            
+            #------------------
+            self.preGTall = []
+            for frame in range(0, preprocess_data.shape[0]):
+                self.preGTall.append(preprocess_data[frame,:,:])
+            
+            self.preGTall = np.array(self.preGTall)
+
+            """
             red = preprocess_data.copy()
             green = preprocess_data.copy()
             blue = preprocess_data.copy()
@@ -489,33 +487,6 @@ class Main(QMainWindow):
             
             
             """
-            for frame in range(0,preprocess_data.shape[0]):
-                self.data[frame,:,:] = (self.data[frame,:,:]/self.data[frame,:,:].max() * 255).astype(np.uint8)
-
-
-            print("Dimensions of pre:", preprocess_data.shape)
-            for frame_pre in range(0, preprocess_data.shape[0]):
-                nextFrame_pre = preprocess_data[frame_pre,:,:]
-                maxVal_pre = nextFrame_pre.max()
-                nextFrame_pre = (nextFrame_pre/maxVal_pre*255).astype(np.uint8)
-                #print(nextFrame_pre)
-                rgb_image_pre = np.array([nextFrame_pre]*3)
-                
-                my_fake_rgb_image_pre = np.array([nextFrame_pre]*3 + [all_maskedges])
-                self.preGTall.append(my_fake_rgb_image_pre)
-            #im.set_data(rgb_image)
-            #im.set_data(my_fake_rgb_image)
-            
-            #plt.pause(0.02)
-            print("rgb_image_pre shape:", rgb_image_pre.shape)
-            print("my_fake_rgb_image_pre shape:", my_fake_rgb_image_pre.shape)
-
-
-            self.preGTall = np.array(self.preGTall)
-            self.preGTall = self.preGTall.transpose(0,2,3,1)
-   
-            print(self.preGTall.shape)
-            """
 
         except AttributeError:
             print("Preprocess video has not been generated yet. The masks will only be displayed on the raw video")
@@ -528,70 +499,50 @@ class Main(QMainWindow):
     def GTtempon(self):   #NEED TO FIX THIS NOW
         print("GT Masks Temporarily On")
         if self.TempOn == False: 
+            #Converting video data to uint8 for RGB conversion
+            for frame in range(0,self.data.shape[0]):
+                self.data[frame,:,:] = (self.data[frame,:,:]/self.data[frame,:,:].max() * 255).astype(np.uint8)  
+            red = self.data.copy()
+            green = self.data.copy()
+            blue = self.data.copy()
 
-            #YST_full = scipy.io.loadmat('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/data/noSF/output_masks/Output_Masks_YST_part22.mat')
-            YST_full = scipy.io.loadmat(self.userMaskLoc)
-            #Original Loaded Video
-            #A = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/YST_part11.h5')['mov'][:].transpose((2,1,0))
-            #keys1 = list(A)    #NEED TO CHANGE
+            for neuron in self.neuron_colors.keys():
+                # 0--> R, 1 --> G, 2--> B, 3 --> rows, 4--> cols
+                red[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][0]
+                green[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][1]
+                blue[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][2]
+                for frame in self.neuron_colors[neuron][5]:
+                    red[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = 255
+                    green[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = 255
+                    blue[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = 255
 
-            spatial_weights  = YST_full['Masks'].transpose((2,1,0))
-            spatial_weights = np.uint8(spatial_weights > 0.2)
+            self.rawGTboth = []
 
-            maskedges = np.zeros((spatial_weights.shape[0], spatial_weights.shape[1], spatial_weights.shape[2]))
-            for i in range(0,spatial_weights.shape[2]):
-                #spatial_weight_seg = cv2.convertScaleAbs(spatial_weights[:,:,i])
-                maskedges[:,:,i] = cv2.Canny(spatial_weights[:,:,i], 0.1, 0.9)
-
-            all_maskedges = np.zeros((maskedges.shape[0], maskedges.shape[1]))
-            for neuron in range(0,maskedges.shape[2]):
-                all_maskedges += maskedges[:,:,neuron]
-                
-
-            temp_data = YST_full['times_active'][0]
-
-            zero_template = np.zeros((self.data.shape[2], self.data.shape[1], self.data.shape[0]))
-
-            for num_neuron in range(0, temp_data.shape[0]):
-                for frame in temp_data[num_neuron][0]:
-                    zero_template[:,:,frame] += maskedges[:,:,num_neuron]
-
-            #self.tempOnVid = np.array(zero_template).transpose(2,1,0)
-            self.tempOnVid = []
-
-            firstTempFrame = (self.data[0,:,:]/self.data[0,:,:].max() * 255).astype(np.uint8)
-            raw_data = self.data.copy().transpose(2,1,0)
-            print(raw_data.shape)
             for frame in range(0, self.data.shape[0]):
-                nextTemp = zero_template[:,:,frame]
-                maxValTemp = nextTemp.max()
-                if maxValTemp != 0: 
-                    nextTemp = (nextTemp/maxValTemp*255).astype(np.uint8)
-                else: 
-                    nextTemp = nextTemp.astype(np.uint8)
-                nextTemp[nextTemp == 255] = 2
-                nextTemp[nextTemp == 0] = 255
-                nextTemp[nextTemp == 2] = 0
-
-                nextTemp[nextTemp == 0] = 50
-                nextFrame = raw_data[:,:,frame]
-                
-
-                maxVal = nextFrame.max()
-                nextFrame = (nextFrame/maxVal*255).astype(np.uint8)
-                
-                rgb_image = np.array([nextFrame]*3).transpose(1,2,0)
-                my_fake_rgb_image = np.array([nextFrame]*3 + [nextTemp]).transpose(1,2,0)
-                self.tempOnVid.append(my_fake_rgb_image)
-
-            self.tempOnVid = np.array(self.tempOnVid)
-            self.tempOnVid = self.tempOnVid.transpose(0,2,1,3)
-            print("Data shape:", self.data.shape) # (3000,120,88)
-            print("Temp Array Shape:", zero_template.shape) # (88,120,3000)
-            print("rgb_image", rgb_image.shape)
-            print("my_fake_rgb", my_fake_rgb_image.shape)
-            print("Full Video Dim:", self.tempOnVid.shape)
+                nextFrame = np.array([red[frame,:,:], green[frame,:,:], blue[frame,:,:]]).transpose(1,2,0)
+                self.rawGTboth.append(nextFrame)
             
+            self.rawGTboth = np.array(self.rawGTboth)
+            print("Shape of raw temp both is:", self.rawGTboth.shape)
+            
+            #--------------------------------- Temp Mask Only -----------------------------# 
+            self.rawGTtempOnly = []
+
+            red_temp = self.data.copy()
+            green_temp = self.data.copy()
+            blue_temp = self.data.copy()
+
+            for neuron in self.neuron_colors.keys():
+            # 0--> R, 1 --> G, 2--> B, 3 --> rows, 4--> cols, 5 --> active times
+                for frame in self.neuron_colors[neuron][5]:
+                    red_temp[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][0]
+                    green_temp[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][1]
+                    blue_temp[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][2]
+            for frame in range(0, self.data.shape[0]):
+                nextFrame = np.array([red_temp[frame,:,:], green_temp[frame,:,:], blue_temp[frame,:,:]]).transpose(1,2,0)
+                self.rawGTtempOnly.append(nextFrame)
+            
+            self.rawGTtempOnly = np.array(self.rawGTtempOnly)
             self.TempOn = True
             
             
@@ -758,9 +709,8 @@ class Main(QMainWindow):
             #Save the location of the mask path
             settings.myList['mask_path'] = self.userMaskLoc
             print(settings.myList['mask_path'])
-            #YST11_temp_data = scipy.io.loadmat(userMaskLoc)
-            #self.loadMaskLabel.setText(self.userMaskLoc[0])
 
+            # Data processing for visualization functionalities 
             YST_full = scipy.io.loadmat(self.userMaskLoc)
             spatial_weights  = YST_full['Masks'].transpose((2,1,0))
             spatial_weights = np.uint8(spatial_weights > 0.2)
@@ -771,19 +721,15 @@ class Main(QMainWindow):
                 #spatial_weight_seg = cv2.convertScaleAbs(spatial_weights[:,:,i])
                 maskedges[:,:,i] = cv2.Canny(spatial_weights[:,:,i], 0.1, 0.9)
 
-            """all_maskedges = np.zeros((maskedges.shape[0], maskedges.shape[1]))
-            for neuron in range(0,maskedges.shape[2]):
-                all_maskedges += maskedges[:,:,neuron]
 
-            all_maskedges[all_maskedges>=1] = 1"""
-
-            #neuron colors: {R, G, B, rows, cols}
+            #neuron colors: {R, G, B, rows, cols, active times}
             self.neuron_colors = {}
+            self.temp_data = YST_full['times_active'][0]
+            print("Temp Data dimensions:", self.temp_data.shape)
             for neuron in range(0,maskedges.shape[2]):
                 name = 'n{}'.format(neuron)
                 rows,cols = np.where(maskedges[:,:,neuron] == 255) 
-                self.neuron_colors[name] = [random.randint(0,255),random.randint(0,255),random.randint(0,255), rows,cols]
-
+                self.neuron_colors[name] = [random.randint(0,255),random.randint(0,255),random.randint(0,255), rows,cols, self.temp_data[neuron][0]]
 
 
             maskLabel = QMessageBox()
