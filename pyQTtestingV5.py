@@ -51,6 +51,9 @@ class Main(QMainWindow):
         super().__init__()  #initializes everything that the Qwidget object
                                 #initializes before adding your own initialization 
         
+        #self.setMouseTracking(True)
+        
+
         #General Information 
         # setting title
         self.setWindowTitle("SUNS GUI")
@@ -115,15 +118,17 @@ class Main(QMainWindow):
         self.checkbox = QCheckBox("GT Masks All-On")
         self.checkbox.setTristate(False)
         self.checkbox.setEnabled(False)
-
         self.checkbox.stateChanged.connect(self.GTallon)
 
         self.checkbox_temp = QCheckBox("GT Masks Temp-On")
         self.checkbox_temp.setTristate(False)
         self.checkbox_temp.setEnabled(False)
-
         self.checkbox_temp.stateChanged.connect(self.GTtempon)
 
+        self.checkbox_trace = QCheckBox("Trace Neurons Only")
+        self.checkbox_trace.setTristate(False)
+        self.checkbox_trace.setEnabled(False)
+        self.checkbox_trace.stateChanged.connect(self.GTtraceOn)
 
         self.SNRminmax = QLineEdit(placeholderText = "SNR Min, SNR Max")
         self.SNRminmax.setMaximumWidth(240)
@@ -148,8 +153,6 @@ class Main(QMainWindow):
         self.frameSlider.setTickPosition(QSlider.TicksBelow)
         self.frameSlider.setTickInterval(100)
         
-
-
 
 
         # setting configuration options
@@ -196,6 +199,8 @@ class Main(QMainWindow):
         self.img4 = pg.ImageItem(border ='w')
         self.img5 = pg.ImageItem(border = 'w')
 
+        self.img.mousePressEvent = self.getPos
+        #self.img.MouseButtonPress = self.getPos
 
         #self.img3.setCompositionMode(QPainter.CompositionMode.CompositionMode_Overlay)
         #self.img3.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
@@ -209,9 +214,7 @@ class Main(QMainWindow):
         self.view.addItem(self.img3)
         self.view2.addItem(self.img4)
         self.view2.addItem(self.img5)
-
-        self.img2.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
-        
+       
        
         #self.img.setColorMap('magma')
         # Set initial view bounds
@@ -229,6 +232,7 @@ class Main(QMainWindow):
             self.on = True
             self.GTon = False
             self.TempOn = False
+            self.TraceOn = False
         # getting time
         #self.updateTime = ptime.time()
         # fps
@@ -258,13 +262,16 @@ class Main(QMainWindow):
         self.layout.addLayout(self.sublayout1, 2,0)
         self.sublayout1.addWidget(self.checkbox)
         self.sublayout1.addWidget(self.checkbox_temp)
+        self.sublayout1.addWidget(self.checkbox_trace)
         self.sublayout1.addWidget(self.SNRminmax, alignment=(Qt.AlignmentFlag.AlignCenter))
 
 
         self.layout.addLayout(self.sublayout2, 4,1,1,2)
-        self.sublayout2.addWidget(self.prevFrameButton)
+        #self.sublayout2.addWidget(self.prevFrameButton)
         self.sublayout2.addWidget(self.frameSlider)
-        self.sublayout2.addWidget(self.nextFrameButton)
+        #self.sublayout2.addWidget(self.nextFrameButton)
+
+
         # adding label in the layout
         #self.layout.addWidget(Menulabel, 0, 0, alignment=Qt.AlignmentFlag.AlignCenter)
         # plot window goes on right side, spanning 3 rows
@@ -334,9 +341,10 @@ class Main(QMainWindow):
             self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
         if self.on == True:
             self.img.setImage(self.data[self.i])
-        if self.preOn == True: 
+        if self.preOn == True and self.GTon == False and self.TempOn == False: 
             #self.img4.setImage(self.data2[self.i])
             #self.img2.setOpacity(0.2)
+            self.img2.clear()
             self.img2.setImage(self.data2[self.i])
             
         #if self.GTon == True and settings.myList['GTpred'] == True:
@@ -346,15 +354,29 @@ class Main(QMainWindow):
             if self.preOn == True: 
                 self.img2.clear()
                 #self.img2.setImage(self.preGTall[self.i])
-                self.img2.setImage(self.preprocess_data[self.i])
+                self.img2.setImage(self.preGTall[self.i])
 
         if self.TempOn == True and self.GTon == True: 
             self.img.clear()
             self.img.setImage(self.rawGTboth[self.i])
+            if self.preOn == True: 
+                self.img2.clear()
+                self.img2.setImage(self.preGTboth[self.i])
+            
 
         if self.TempOn == True and self.GTon == False: 
             self.img.clear()
             self.img.setImage(self.rawGTtempOnly[self.i])
+            if self.preOn == True:
+                self.img2.clear()
+                self.img2.setImage(self.preGTtempOnly[self.i])
+        
+        if self.TraceOn == True:
+            self.img.clear()
+            self.img.setImage(self.rawTraceAll[self.i])
+
+
+        
         
         # creating new value of i
         try:
@@ -391,6 +413,13 @@ class Main(QMainWindow):
              
     def play(self):
         print("Pressed")
+        print("Min,max", self.img2.quickMinMax())
+        print("self.preOn:", self.preOn)
+        print("self.GTon:", self.GTon)
+        print("Self.Tempon:", self.TempOn)
+
+
+        
 
         #print("Min,max", self.img2.quickMinMax())
 
@@ -404,7 +433,17 @@ class Main(QMainWindow):
 
             self.updateData()
         #print(self.on)
-    
+
+    def getPos(self , event):
+        self.x = int(event.pos().x())
+        self.y = int(event.pos().y())
+        #Pause the Video
+        self.on = False
+        self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
+        print("X:", self.x, " Y:", self.y)
+
+        #select_neuron =  
+        
     def GTallon(self):
         print("GT Masks Always On")
         
@@ -414,7 +453,9 @@ class Main(QMainWindow):
             self.GTon = True
         else: 
             self.GTon = False
-            self.img.clear()
+            print("All On masks turned off")
+            self.data2 = settings.myData['preprocess_data'].copy()
+            #self.img.clear()
         
         if settings.myList['GTpred'] == False: 
             GTallon_error = QMessageBox()
@@ -449,14 +490,22 @@ class Main(QMainWindow):
         print("Shape of raw all is:", self.rawGTall.shape)
 
         try: 
+            """
             self.preprocess_data = settings.myData['preprocess_data'].copy()
             self.preprocess_data = np.array(self.preprocess_data)
-            print("Preprocess data shape:", preprocess_data.shape)
+            print("Preprocess data shape:", self.preprocess_data.shape)
+            print("Preprocess data max, min", self.preprocess_data[0,:,:].max(), self.preprocess_data[0,:,:].min())
+            print("Raw data max, min", self.data[0,:,:].max(), self.data[0,:,:].min())
+            print("data:", self.data[0,:,:])
+            """
+            
+            preprocess_data = self.data2.copy()
 
             for frame in range(0,preprocess_data.shape[0]):
                 preprocess_data[frame,:,:] = (preprocess_data[frame,:,:]/preprocess_data[frame,:,:].max() * 255).astype(np.uint8)  
-            
-            #------------------
+            print("Preprocess data max, min", preprocess_data[0,:,:].max(), preprocess_data[0,:,:].min())
+
+            """            #------------------
             self.preGTall = []
             for frame in range(0, preprocess_data.shape[0]):
                 self.preGTall.append(preprocess_data[frame,:,:])
@@ -464,6 +513,7 @@ class Main(QMainWindow):
             self.preGTall = np.array(self.preGTall)
 
             """
+            
             red = preprocess_data.copy()
             green = preprocess_data.copy()
             blue = preprocess_data.copy()
@@ -482,23 +532,19 @@ class Main(QMainWindow):
             
             self.preGTall = np.array(self.preGTall)
             print("Shape of pre all is:", self.preGTall.shape)
-        
-        
-            
-            
-            """
 
         except AttributeError:
             print("Preprocess video has not been generated yet. The masks will only be displayed on the raw video")
                   
-        
-
         print(self.GTon)
-        #print("Min,max", self.img2.quickMinMax())
 
-    def GTtempon(self):   #NEED TO FIX THIS NOW
+
+
+    def GTtempon(self):   
         print("GT Masks Temporarily On")
         if self.TempOn == False: 
+            #--------------------------------- Both temp and all on masks ----------------------# 
+
             #Converting video data to uint8 for RGB conversion
             for frame in range(0,self.data.shape[0]):
                 self.data[frame,:,:] = (self.data[frame,:,:]/self.data[frame,:,:].max() * 255).astype(np.uint8)  
@@ -544,16 +590,108 @@ class Main(QMainWindow):
             
             self.rawGTtempOnly = np.array(self.rawGTtempOnly)
             self.TempOn = True
+
+            # For pre-processing video 
+            try: 
+                preprocess_data = self.data2.copy()
+
+                for frame in range(0,preprocess_data.shape[0]):
+                    preprocess_data[frame,:,:] = (preprocess_data[frame,:,:]/preprocess_data[frame,:,:].max() * 255).astype(np.uint8)  
+                print("Preprocess data max, min", preprocess_data[0,:,:].max(), preprocess_data[0,:,:].min())
+                
+                red = preprocess_data.copy()
+                green = preprocess_data.copy()
+                blue = preprocess_data.copy()
+
+                for neuron in self.neuron_colors.keys():
+                    # 0--> R, 1 --> G, 2--> B, 3 --> rows, 4--> cols
+                    red[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][0]
+                    green[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][1]
+                    blue[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][2]
+                    for frame in self.neuron_colors[neuron][5]:
+                        red[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = 255
+                        green[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = 255
+                        blue[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = 255
+                self.preGTboth = []
+
+                for frame in range(0, preprocess_data.shape[0]):
+                    nextFrame = np.array([red[frame,:,:], green[frame,:,:], blue[frame,:,:]]).transpose(1,2,0)
+                    self.preGTboth.append(nextFrame)
+                
+                self.preGTboth = np.array(self.preGTboth)
+                print("Shape of pre all is:", self.preGTboth.shape)
+
+
+                self.preGTtempOnly = []
+                red_preTemp = preprocess_data.copy()
+                green_preTemp = preprocess_data.copy()
+                blue_preTemp = preprocess_data.copy()
+
+                for neuron in self.neuron_colors.keys():
+                # 0--> R, 1 --> G, 2--> B, 3 --> rows, 4--> cols, 5 --> active times
+                    for frame in self.neuron_colors[neuron][5]:
+                        red_preTemp[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][0]
+                        green_preTemp[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][1]
+                        blue_preTemp[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][2]
+                for frame in range(0, preprocess_data.shape[0]):
+                    nextFrame = np.array([red_preTemp[frame,:,:], green_preTemp[frame,:,:], blue_preTemp[frame,:,:]]).transpose(1,2,0)
+                    self.preGTtempOnly.append(nextFrame)
+                
+                self.preGTtempOnly = np.array(self.preGTtempOnly)
+
+            except AttributeError:
+                print("Preprocess video has not been generated yet. The masks will only be displayed on the raw video")
+
             
             
         else: 
             self.TempOn = False
-            self.img4.clear()
+            #self.img4.clear()
         #print("Shape:", self.tempOnVid.shape)
 
         print(self.TempOn)
 
+    def GTtraceOn(self):
+        
+        print("Only trace neurons are being displayed")
+        if self.TraceOn == False: 
+            self.checkbox.setEnabled(False)
+            self.checkbox_temp.setEnabled(False)
 
+            for frame in range(0,self.data.shape[0]):
+                self.data[frame,:,:] = (self.data[frame,:,:]/self.data[frame,:,:].max() * 255).astype(np.uint8)  
+            red = self.data.copy()
+            green = self.data.copy()
+            blue = self.data.copy()
+            
+            for num in range(0,3):
+                neuron = 'n{}'.format(num)
+                # 0--> R, 1 --> G, 2--> B, 3 --> rows, 4--> cols
+                red[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][0]
+                green[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][1]
+                blue[:,self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][2]
+                for frame in self.neuron_colors[neuron][5]:
+                    red[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = 255
+                    green[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = 255
+                    blue[frame, self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = 255
+
+            self.rawTraceAll = []
+
+            for frame in range(0, self.data.shape[0]):
+                nextFrame = np.array([red[frame,:,:], green[frame,:,:], blue[frame,:,:]]).transpose(1,2,0)
+                self.rawTraceAll.append(nextFrame)
+            
+            self.rawTraceAll = np.array(self.rawTraceAll)
+            print("Shape of raw temp both is:", self.rawTraceAll.shape)
+
+            self.TraceOn = True
+
+        else: 
+            self.TraceOn = False
+            self.checkbox.setEnabled(True)
+            self.checkbox_temp.setEnabled(True)
+            self.img.clear()
+            self.img.setImage(self.data[self.i])
         
 
     def pre_process(self):
@@ -604,25 +742,6 @@ class Main(QMainWindow):
         os.chdir(curr_dir) #return to the original directory
     """
     
-    """
-    def test(self): 
-        print("Testing")   
-        self.file_path_components = self.fileName.split('/')
-        self.inputVideo = self.file_path_components[-1].rsplit('.', 1)  #Obtain actual file name
-        #Add to Global Variables List
-        settings.myList.append(self.inputVideo)
-        print("The video being segmented is: ", self.inputVideo[0]) 
-
-        os.chdir('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_3_test_1')
-        #WILL NEED TO EDIT THIS IN THE FUTURE
-        with open("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_3_test_1/demo_test_batch_GUI.py") as f:
-            exec(f.read())
-
-        # Load Mask Information from global variable
-        #self.maskData = settings.myData[1]
-        self.maskData = settings.myData["spatial_weight"]
-        self.tempData = settings.myData["temp_data"]
-    """
     def prevFrame(self):
         self.on = True
         self.play()
@@ -654,19 +773,29 @@ class Main(QMainWindow):
     def setSNR(self):   #Sets the min and max SNR value for each pixel 
         self.SNRvalues = self.SNRminmax.text()
         print(self.SNRvalues)
-        print(self.data2.shape)
+        print(settings.myData['preprocess_data'].shape)
         try:
             SNRvals = [int(x) for x in self.SNRvalues.split(',')]
             print(SNRvals)
             min_val_scale = SNRvals[0]
             max_val_scale = SNRvals[1]
-            for frame in range(0,self.data2.shape[0]):
+            if (min_val_scale == max_val_scale):
+                min_val_scale = -2
+                max_val_scale = 8
+                line_error = QMessageBox()
+                line_error.setWindowTitle("SUNS GUI")
+                line_error.setText("SNR thresholds cannot be the same")
+                line_error.setIcon(QMessageBox.Information)
+                x = line_error.exec_()
+            preprocess_data = settings.myData['preprocess_data'].copy()
+            for frame in range(0,preprocess_data.shape[0]):
                 
-                min_val_data = self.data2[frame,:,:].min()
-                max_val_data = self.data2[frame,:,:].max()
+                min_val_data = preprocess_data[frame,:,:].min()
+                max_val_data = preprocess_data[frame,:,:].max()
 
-                self.normalized = ((self.data2[frame,:,:]-min_val_data) / (max_val_data-min_val_data)) * (max_val_scale-min_val_scale) + min_val_scale
+                self.normalized = ((preprocess_data[frame,:,:]-min_val_data) / (max_val_data-min_val_data)) * (max_val_scale-min_val_scale) + min_val_scale
                 self.data2[frame,:,:] = self.normalized
+                
             #self.data2[self.data2<SNRvals[0]] = SNRvals[0]
             #self.data2[self.data2>SNRvals[1]] = SNRvals[1]
             
@@ -675,6 +804,8 @@ class Main(QMainWindow):
             line_success.setText("SNR thresholds applied")
             line_success.setIcon(QMessageBox.Information)
             x = line_success.exec_()
+            
+
         except IndexError:
             line_error = QMessageBox()
             line_error.setWindowTitle("SUNS GUI")
@@ -725,7 +856,6 @@ class Main(QMainWindow):
             #neuron colors: {R, G, B, rows, cols, active times}
             self.neuron_colors = {}
             self.temp_data = YST_full['times_active'][0]
-            print("Temp Data dimensions:", self.temp_data.shape)
             for neuron in range(0,maskedges.shape[2]):
                 name = 'n{}'.format(neuron)
                 rows,cols = np.where(maskedges[:,:,neuron] == 255) 
@@ -758,36 +888,49 @@ class Main(QMainWindow):
         self.td.show()
     
     def display_traces(self):
+        self.checkbox_trace.setEnabled(True)
+
         self.graphWidget = pg.PlotWidget()
         self.graphWidget1 = pg.PlotWidget()
         self.graphWidget2 = pg.PlotWidget()
+
+        #self.graphWidget.addLegend(offset = (100, 0))
 
         unmixed_traces = scipy.io.loadmat('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/TUnCaT/data/unmixed_traces/alpha= 1.000/YST_part22.mat')['traces_nmfdemix']
         num = np.arange(0,unmixed_traces.shape[0])
 
         n0 = unmixed_traces[:,0]
-        n1 = unmixed_traces[:,1]
-        n2 = unmixed_traces[:,2]
+        n1 = unmixed_traces[:,1] + n0.max() + 300
+        n2 = unmixed_traces[:,2] + n1.max() + 300
         #n3 = unmixed_traces[:,3]
 
 
-        pen = pg.mkPen(color=(255, 0, 0))
-        pen1 = pg.mkPen(color=(0, 255, 0))
-        pen2 = pg.mkPen(color=(0, 0, 255))
+        print("Maxes in order:", n0.max(), n1.max(), n2.max())
 
+        pen = pg.mkPen(color=(self.neuron_colors['n0'][0], self.neuron_colors['n0'][1], self.neuron_colors['n0'][2]))
+        pen1 = pg.mkPen(color=(self.neuron_colors['n1'][0], self.neuron_colors['n1'][1], self.neuron_colors['n1'][2]))
+        pen2 = pg.mkPen(color=(self.neuron_colors['n2'][0], self.neuron_colors['n2'][1], self.neuron_colors['n2'][2]))
 
         self.graphWidget.setBackground('w')
-        self.graphWidget1.setBackground('w')
-        self.graphWidget2.setBackground('w')
+        #self.graphWidget1.setBackground('w')
+        #self.graphWidget2.setBackground('w')
 
-        self.graphWidget.plot(num, n0, pen=pen)
+        self.graphWidget.plot(num, n0, pen=pen, name = 'n0')
+        self.graphWidget.plot(num, n1, pen=pen1, name = 'n1')
+        self.graphWidget.plot(num, n2, pen=pen2, name = 'n2')
+
+        self.graphWidget.hideAxis('left')
+
+        
+
+        """
         self.graphWidget1.plot(num, n1, pen=pen1)
         self.graphWidget2.plot(num, n2, pen=pen2)
-        #self.graphWidget.plot(num, n0, pen=pen)
+        """
 
-        self.graphWidget.setFixedHeight(100)
-        self.graphWidget1.setFixedHeight(100)
-        self.graphWidget2.setFixedHeight(100)
+        #self.graphWidget.setFixedHeight(100)
+        #self.graphWidget1.setFixedHeight(100)
+        #self.graphWidget2.setFixedHeight(100)
 
         self.graphWidgetLab = QLabel("Neuron 0")
         self.graphWidget1Lab = QLabel("Neuron 1")
@@ -803,22 +946,19 @@ class Main(QMainWindow):
 
 
         self.sublayoutBot.addWidget(self.graphWidget)
-        self.sublayoutBot.addWidget(self.graphWidget1)
-        self.sublayoutBot.addWidget(self.graphWidget2)
+        #self.sublayoutBot.addWidget(self.graphWidget1)
+        #self.sublayoutBot.addWidget(self.graphWidget2)
 
         self.sublayoutBotL.addWidget(self.graphWidgetLab, alignment = (Qt.AlignmentFlag.AlignRight))
         self.sublayoutBotL.addWidget(self.graphWidget1Lab, alignment = (Qt.AlignmentFlag.AlignRight))
         self.sublayoutBotL.addWidget(self.graphWidget2Lab, alignment = (Qt.AlignmentFlag.AlignRight))
 
         self.sublayoutBot.addStretch()  #Aligns them to the top
+        self.sublayoutBotL.addStretch()  #Aligns them to the top
+
+
 
              
-
-
-
-        
-  
-
 class Pre_Process_Dialog(QMainWindow):
     def __init__(self, parent):
         super(Pre_Process_Dialog, self).__init__(parent)
