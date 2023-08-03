@@ -52,8 +52,6 @@ class Main(QMainWindow):
                                 #initializes before adding your own initialization 
         
         #self.setMouseTracking(True)
-        
-
         #General Information 
         # setting title
         self.setWindowTitle("SUNS GUI")
@@ -100,13 +98,6 @@ class Main(QMainWindow):
         self.loadMask.setEnabled(True)
         self.loadMask.clicked.connect(self.loadMaskFunc)
         #self.cellSeg.clicked.connect(self.test)
-
-
-        """
-        self.preProcessQ = QMessageBox()
-        self.preProcessQ.setWindowTitle("Pre-Process Video")
-        self.preProcessQ.setText("Enter the video to be Pre-Processed")
-        """
 
         #Frame Label
         self.currentFrameLabel = QLabel()
@@ -233,6 +224,7 @@ class Main(QMainWindow):
             self.GTon = False
             self.TempOn = False
             self.TraceOn = False
+            self.PosOn = False
         # getting time
         #self.updateTime = ptime.time()
         # fps
@@ -341,6 +333,13 @@ class Main(QMainWindow):
             self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
         if self.on == True:
             self.img.setImage(self.data[self.i])
+
+        """if self.PosOn == True: 
+            self.img.clear()
+            print("Shape:", self.PosView)
+            self.img.setImage(self.PosView)
+            print("This is being displayed")"""
+
         if self.preOn == True and self.GTon == False and self.TempOn == False: 
             #self.img4.setImage(self.data2[self.i])
             #self.img2.setOpacity(0.2)
@@ -374,6 +373,8 @@ class Main(QMainWindow):
         if self.TraceOn == True:
             self.img.clear()
             self.img.setImage(self.rawTraceAll[self.i])
+
+        
 
 
         
@@ -413,13 +414,11 @@ class Main(QMainWindow):
              
     def play(self):
         print("Pressed")
-        print("Min,max", self.img2.quickMinMax())
+        #print("Min,max", self.img2.quickMinMax())
         print("self.preOn:", self.preOn)
         print("self.GTon:", self.GTon)
         print("Self.Tempon:", self.TempOn)
-
-
-        
+        #print("Self.PosOn:", self.PosOn)
 
         #print("Min,max", self.img2.quickMinMax())
 
@@ -429,21 +428,79 @@ class Main(QMainWindow):
        
         else:
             self.on = True
+            #self.PosOn = False #turn off the pause screen for selecting neurons
             self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPause))
 
             self.updateData()
         #print(self.on)
 
     def getPos(self , event):
-        self.x = int(event.pos().x())
-        self.y = int(event.pos().y())
+        self.y = int(event.pos().x())
+        #self.y = abs(int(event.pos().y()) - self.data.shape[2]+1) #since matplot and pyqt flipped 
+        self.x = abs(int(event.pos().y())) #since matplot and pyqt flipped 
+
         #Pause the Video
         self.on = False
         self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
         print("X:", self.x, " Y:", self.y)
 
-        #select_neuron =  
+        #self.PosOn = True
+
+        #Setting screen to the "positional screen"
+        # ------------------------------------------------------------
+        """
+        red = self.data[self.i,:,:].copy()
+        green = self.data[self.i,:,:].copy()
+        blue = self.data[self.i,:,:].copy()
+
+        for neuron in self.neuron_colors.keys():
+            # 0--> R, 1 --> G, 2--> B, 3 --> rows, 4--> cols
+            red[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][0]
+            green[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][1]
+            blue[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][2]
+
+        #a = np.array([red[:,:,0], green[:,:,0], blue[:,:,0]]).transpose(1,2,0)
+
         
+        #for frame in range(0, self.data.shape[0]):
+        self.PosView = np.array([red[:,:], green[:,:], blue[:,:]]).transpose(1,2,0)
+        
+        self.img.clear()
+        print("New image being displayed")
+        self.img.setImage(self.PosView)
+        """
+        # ------------------------------------------------------------
+
+        for neuron in range(0, self.neuron_rows.shape[0]):
+            row = self.neuron_rows[neuron]
+            col = self.neuron_cols[neuron]
+            if self.x in row and self.y in col:
+                row_loc = np.where(row==self.x)
+                col_loc = np.where(col==self.y)
+                print(row)
+                print(col)
+                print(row_loc)
+                print(col_loc)
+                neuron_loc = np.intersect1d(row_loc, col_loc)
+                if neuron_loc.size:
+                    print("Neuron:", neuron)
+
+                    #Add neuron to selected neurons list
+                    self.selected_neurons.add(neuron)
+
+                    name = 'n{}'.format(neuron) #Dictionary names
+
+                    #Change color of neuron to white
+                    self.PosRed[self.neuron_colors[name][4],self.neuron_colors[name][3]] = 255
+                    self.PosGreen[self.neuron_colors[name][4],self.neuron_colors[name][3]] = 255
+                    self.PosBlue[self.neuron_colors[name][4],self.neuron_colors[name][3]] = 255
+                    
+                    #Display new image
+                    self.PosView = np.array([self.PosRed[:,:], self.PosGreen[:,:], self.PosBlue[:,:]]).transpose(1,2,0)
+                    self.img.clear()
+                    print("New image being displayed")
+                    self.img.setImage(self.PosView)
+
     def GTallon(self):
         print("GT Masks Always On")
         
@@ -593,6 +650,8 @@ class Main(QMainWindow):
 
             # For pre-processing video 
             try: 
+            #--------------------------------- Both temp and all on masks ----------------------# 
+
                 preprocess_data = self.data2.copy()
 
                 for frame in range(0,preprocess_data.shape[0]):
@@ -621,6 +680,7 @@ class Main(QMainWindow):
                 self.preGTboth = np.array(self.preGTboth)
                 print("Shape of pre all is:", self.preGTboth.shape)
 
+            #--------------------------------- Temp Mask Only -----------------------------# 
 
                 self.preGTtempOnly = []
                 red_preTemp = preprocess_data.copy()
@@ -642,7 +702,6 @@ class Main(QMainWindow):
             except AttributeError:
                 print("Preprocess video has not been generated yet. The masks will only be displayed on the raw video")
 
-            
             
         else: 
             self.TempOn = False
@@ -862,6 +921,41 @@ class Main(QMainWindow):
                 self.neuron_colors[name] = [random.randint(0,255),random.randint(0,255),random.randint(0,255), rows,cols, self.temp_data[neuron][0]]
 
 
+            neurons_data = list(self.neuron_colors.values())
+            self.neuron_rows = []
+            self.neuron_cols = []
+            for data in neurons_data:
+                self.neuron_rows.append(data[3])
+                self.neuron_cols.append(data[4])
+            self.neuron_rows = np.array(self.neuron_rows)
+            self.neuron_cols = np.array(self.neuron_cols)
+
+            print(self.neuron_rows.shape)
+            print(self.neuron_cols.shape)
+            
+            print("Loc of First Neuron:", self.neuron_rows[0], self.neuron_cols[0])
+
+            #Initialize/Empty selected neurons each time new masks loaded
+            self.selected_neurons = set()
+
+            #---------------------------------------------
+            """ self.PosRed = self.data[self.i,:,:].copy()
+            self.PosGreen = self.data[self.i,:,:].copy()
+            self.PosBlue = self.data[self.i,:,:].copy()
+
+            for neuron in self.neuron_colors.keys():
+                # 0--> R, 1 --> G, 2--> B, 3 --> rows, 4--> cols
+                self.PosRed[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][0]
+                self.PosGreen[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][1]
+                self.PosBlue[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][2]"""
+
+            #a = np.array([red[:,:,0], green[:,:,0], blue[:,:,0]]).transpose(1,2,0)
+
+            
+            #for frame in range(0, self.data.shape[0]):
+            #self.PosView = np.array([self.PosRed[:,:], self.PosGreen[:,:], self.PosBlue[:,:]]).transpose(1,2,0)
+            #-------------------------------------------------
+            
             maskLabel = QMessageBox()
             maskLabel.setWindowTitle("SUNS GUI")
             maskLabel.setText(self.userMaskName[0] + ' has been loaded')
@@ -899,7 +993,26 @@ class Main(QMainWindow):
         unmixed_traces = scipy.io.loadmat('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/TUnCaT/data/unmixed_traces/alpha= 1.000/YST_part22.mat')['traces_nmfdemix']
         num = np.arange(0,unmixed_traces.shape[0])
 
-        n0 = unmixed_traces[:,0]
+        first_run = True
+        for selected_neuron in self.selected_neurons:
+            n = unmixed_traces[:,selected_neuron]
+            
+            if first_run == True:
+                offset = 0
+            if first_run == False: 
+                offset = offset + prevMax + 150
+
+            prevMax = n.max()
+            n = n + offset
+            neuron_name = 'n{}'.format(selected_neuron)
+            pen = pg.mkPen(color=(self.neuron_colors[neuron_name][0], self.neuron_colors[neuron_name][1], self.neuron_colors[neuron_name][2]))
+            
+            self.graphWidget.plot(num, n, pen=pen, name = neuron_name)
+            first_run = False
+
+
+
+        """n0 = unmixed_traces[:,0]
         n1 = unmixed_traces[:,1] + n0.max() + 300
         n2 = unmixed_traces[:,2] + n1.max() + 300
         #n3 = unmixed_traces[:,3]
@@ -911,13 +1024,14 @@ class Main(QMainWindow):
         pen1 = pg.mkPen(color=(self.neuron_colors['n1'][0], self.neuron_colors['n1'][1], self.neuron_colors['n1'][2]))
         pen2 = pg.mkPen(color=(self.neuron_colors['n2'][0], self.neuron_colors['n2'][1], self.neuron_colors['n2'][2]))
 
-        self.graphWidget.setBackground('w')
         #self.graphWidget1.setBackground('w')
         #self.graphWidget2.setBackground('w')
 
         self.graphWidget.plot(num, n0, pen=pen, name = 'n0')
         self.graphWidget.plot(num, n1, pen=pen1, name = 'n1')
-        self.graphWidget.plot(num, n2, pen=pen2, name = 'n2')
+        self.graphWidget.plot(num, n2, pen=pen2, name = 'n2')"""
+        
+        self.graphWidget.setBackground('w')
 
         self.graphWidget.hideAxis('left')
 
@@ -955,6 +1069,8 @@ class Main(QMainWindow):
 
         self.sublayoutBot.addStretch()  #Aligns them to the top
         self.sublayoutBotL.addStretch()  #Aligns them to the top
+
+        self.graphWidget.setFixedHeight(len(self.selected_neurons) * 150)
 
 
 
@@ -1840,18 +1956,6 @@ class Temp_Unmix(QMainWindow):
         self.parent.display_traces()
         #Automatically displays the unmixed traces of first three neurons
         
-        
-        
-            
-
-        
-        
-        
-
-        
-        
-
-
 
 if __name__ == '__main__':
     import sys
@@ -1866,136 +1970,19 @@ if __name__ == '__main__':
 
     # Create the application.
     app = QApplication(sys.argv)
-    
-    #-------------------------
-    data_dict = mat73.loadmat('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/SUNS_paper_reproduction_main/SUNS_paper_reproduction_main/demo/data/GT Masks/FinalMasks_YST_part11.mat')["FinalMasks"]
-    Mask_Numpy = np.array(data_dict)
-
-    """
-    result = []
-    for neuron in range(0, Mask_Numpy.shape[2]):
-        i = 0
-        while i < 40: 
-            Mask_Numpy1 = Mask_Numpy[:,:,neuron].transpose()
-            result.append(Mask_Numpy1)
-            i += 1
-
-    result = np.array(result)
-    """
-    
-    def edges_erosion(a):
-        return a - binary_erosion(a).astype(a.dtype)
-    
+           
     import subprocess as sp
     def get_gpu_memory():
         command = "nvidia-smi --query-gpu=memory.free --format=csv"
         memory_free_info = sp.check_output(command.split()).decode('ascii').split('\n')[:-1][1:]
         memory_free_values = [int(x.split()[0]) for i, x in enumerate(memory_free_info)]
         return memory_free_values
-    #Mask_Numpy_seg = Mask_Numpy[:,:,1].astype(int)
-
-    """
-    all_GT_edges = np.zeros((Mask_Numpy.shape[0], Mask_Numpy.shape[1]))
-    print(all_GT_edges.shape)
-    for mask in range(0,Mask_Numpy.shape[2]):
-        Mask_Numpy_seg = Mask_Numpy[:,:,mask].astype(int)
-        edges = edges_erosion(Mask_Numpy_seg)
-        all_GT_edges += edges
-
-    all_GT_edges[all_GT_edges>1] = 1
-
-    all_GT_edges_stack = []
-    i = 0
-    for neuron in range(0, 3000):
-        all_GT_edges_stack.append(all_GT_edges.transpose())
-        i += 1
-    result = np.array(all_GT_edges_stack)
-    """
-
-
-
-    
-    # Alpha Channel for GT Mask
-
-    YST11_temp_data = scipy.io.loadmat('C:/Users/sungg/Downloads/YST11_temp_data.mat')
-    spatial_weights = YST11_temp_data["spatial_weights"].copy()
-    maskedges = spatial_weights
-    a = np.uint8(spatial_weights > 0.2)
-    for i in range(0,maskedges.shape[2]):
-        #spatial_weight_seg = cv2.convertScaleAbs(spatial_weights[:,:,i])
-        maskedges[:,:,i] = cv2.Canny(a[:,:,i], 0.1, 0.9)
-    all_maskedges = np.zeros((maskedges.shape[0], maskedges.shape[1]))
-    for neuron in range(0,maskedges.shape[2]):
-        all_maskedges += maskedges[:,:,neuron]
-    all_maskedges[all_maskedges>=1] = 1
-
-    all_maskedges[all_maskedges == 1] = 2
-    all_maskedges[all_maskedges == 0] = 1
-    all_maskedges[all_maskedges == 2] = 0
-
-    all_maskedges = (all_maskedges*255).astype(np.uint8)
-    all_maskedges[all_maskedges == 0] = 40   #adjusts the brightness of edge neurons 
-
-    #Will need to change to make automatic 
-    hf_in = h5py.File('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/YST_part11.h5', 'r')
-    mov = np.array(hf_in['mov'][:])
-    mov = mov.transpose(2,1,0)
-    print("Mov shape is:", mov.shape)
-    #a = mov[0]
-    #a=a.reshape(88, 120) # this is the size of my pictures
-
-    result = []
-
-    a= mov[:,:,0]
-    #im=plt.imshow(a, cmap='gray')
-    zeros = np.ones((88,120)).astype(np.uint8) * 255
-    for frame in range(0,mov.shape[2]):
-        
-        nextFrame = mov[:,:,frame]
-        maxVal = nextFrame.max()
-        nextFrame = (nextFrame/maxVal*255).astype(np.uint8)
-        rgb_image = np.array([nextFrame]*3).transpose(1,2,0)
-
-        #my_fake_rgb_image = np.array([all_maskedges]*3 + [zeros]).transpose(1,2,0)
-        #my_fake_rgb_image = np.array([nextFrame]*3 + [zeros]).transpose(1,2,0)
-        my_fake_rgb_image = np.array([nextFrame]*3 + [all_maskedges]).transpose(1,2,0)
-
-        #im.set_data(rgb_image)
-        #im.set_data(my_fake_rgb_image)
-        result.append(my_fake_rgb_image)
-        #plt.pause(0.02)
-    #plt.show()
-    result = np.array(result)
-    result = result.transpose(0,2,1,3)
-    
-
-
-
-
-
-
-
-
-
-    """
-    result = []
-    for frame in range(0, 3000):
-        result.append(all_maskedges.transpose())
-        
-    result = np.array(result)
-    print("MaskEdges shape:", result.shape)
-
-    """
-
-
-    #---------------------------
 
     # Create a numpy stack viewer and load an image stack file to display.
     stackViewer = Main()
     stackViewer.load_data() #Pops up the file dialog
     stackViewer.preOn = False
     stackViewer.updateData() #Immediately starts playing
-    
     
     # Show viewer and run application.
     #stackViewer.show()
