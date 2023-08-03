@@ -499,38 +499,61 @@ class Main(QMainWindow):
                     print("Neuron:", neuron)
 
                     #Add neuron to selected neurons list
-                    self.selected_neurons.add(neuron)  #set
 
-                    name = 'n{}'.format(neuron) #Dictionary names
+                    #If getting rid of neuron
+                    if neuron in self.selected_neurons: 
+                        self.selected_neurons.remove(neuron)
+                        print("Getting rid of neuron")
+                        name = 'n{}'.format(neuron) #Dictionary names
 
-                    #Change color of neuron to white
-                    self.PosRed[self.neuron_colors[name][4],self.neuron_colors[name][3]] = 255
-                    self.PosGreen[self.neuron_colors[name][4],self.neuron_colors[name][3]] = 255
-                    self.PosBlue[self.neuron_colors[name][4],self.neuron_colors[name][3]] = 255
-                    
-                    #Display new image
-                    self.PosView = np.array([self.PosRed[:,:], self.PosGreen[:,:], self.PosBlue[:,:]]).transpose(1,2,0)
-                    self.img.clear()
-                    print("New image being displayed")
-                    self.img.setImage(self.PosView)
-                    if self.Traces == True: 
-                        n = self.unmixed_traces[:, neuron]
+                        self.PosRed[self.neuron_colors[name][4],self.neuron_colors[name][3]] = self.neuron_colors[name][0]
+                        self.PosGreen[self.neuron_colors[name][4],self.neuron_colors[name][3]] = self.neuron_colors[name][1]
+                        self.PosBlue[self.neuron_colors[name][4],self.neuron_colors[name][3]] = self.neuron_colors[name][2]
 
-                        if self.first_run == True: 
-                            self.offset = 0
-                        if self.first_run == False: 
-                            self.offset = self.offset + self.prevMax + 150
+                        self.PosView = np.array([self.PosRed[:,:], self.PosGreen[:,:], self.PosBlue[:,:]]).transpose(1,2,0)
+                        self.img.clear()
+                        print("Colors Changed")
+                        self.img.setImage(self.PosView)
+
+                        self.graphWidget.removeItem(self.plotItems[neuron])
+                        #Adjust the offset since a trace is being removed
+                        self.offset -= self.unmixed_traces[:,neuron].max() - 150
+            
+                    elif neuron not in self.selected_neurons:
+                        self.selected_neurons.add(neuron)  #set
+
+                        name = 'n{}'.format(neuron) #Dictionary names
+
+                        #Change color of neuron to white
+                        self.PosRed[self.neuron_colors[name][4],self.neuron_colors[name][3]] = 255
+                        self.PosGreen[self.neuron_colors[name][4],self.neuron_colors[name][3]] = 255
+                        self.PosBlue[self.neuron_colors[name][4],self.neuron_colors[name][3]] = 255
                         
-                        self.prevMax = n.max()
-                        n = n + self.offset
-                        neuron_name = 'n{}'.format(neuron)
-                        pen = pg.mkPen(color=(self.neuron_colors[neuron_name][0], self.neuron_colors[neuron_name][1], self.neuron_colors[neuron_name][2]))
+                        #Display new image
+                        self.PosView = np.array([self.PosRed[:,:], self.PosGreen[:,:], self.PosBlue[:,:]]).transpose(1,2,0)
+                        self.img.clear()
+                        print("New image being displayed")
+                        self.img.setImage(self.PosView)
+                        if self.Traces == True: 
+                            n = self.unmixed_traces[:, neuron]
 
-                        self.graphWidget.plot(self.num, n, pen=pen)
-                        self.first_run = False
+                            if self.first_run == True: 
+                                self.offset = 0
+                            if self.first_run == False: 
+                                self.offset = self.offset + self.prevMax + 150
+                            
+                            self.prevMax = n.max()
+                            n = n + self.offset
+                            neuron_name = 'n{}'.format(neuron)
+                            pen = pg.mkPen(color=(self.neuron_colors[neuron_name][0], self.neuron_colors[neuron_name][1], self.neuron_colors[neuron_name][2]))
 
-                        self.graphWidget.setFixedHeight(len(self.selected_neurons) * 150)
+                            a = self.graphWidget.plot(self.num, n, pen=pen)
+                            self.plotItems[neuron] = a
+                            self.first_run = False
 
+                            self.graphWidget.setFixedHeight(len(self.selected_neurons) * 150)
+
+                            
 
 
     def GTallon(self):
@@ -1021,7 +1044,8 @@ class Main(QMainWindow):
 
         self.unmixed_traces = scipy.io.loadmat('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/TUnCaT/data/unmixed_traces/alpha= 1.000/YST_part22.mat')['traces_nmfdemix']
         self.num = np.arange(0,self.unmixed_traces.shape[0])
-
+        
+        self.plotItems = {}
         self.first_run = True
         for selected_neuron in self.selected_neurons:
             n = self.unmixed_traces[:,selected_neuron]
@@ -1036,8 +1060,13 @@ class Main(QMainWindow):
             neuron_name = 'n{}'.format(selected_neuron)
             pen = pg.mkPen(color=(self.neuron_colors[neuron_name][0], self.neuron_colors[neuron_name][1], self.neuron_colors[neuron_name][2]))
             
-            self.graphWidget.plot(self.num, n, pen=pen, name = neuron_name)
+            a = self.graphWidget.plot(self.num, n, pen=pen, name = neuron_name)
+            self.plotItems[selected_neuron] = a
+
             self.first_run = False
+
+        
+        #self.graphWidget.setYScale(0.5)
 
 
 
