@@ -224,7 +224,9 @@ class Main(QMainWindow):
             self.GTon = False
             self.TempOn = False
             self.TraceOn = False
-            self.PosOn = False
+            self.FirstClick = True   #First click for neuron selection 
+            self.Traces = False   #Traces generated (not generated from initialization of GUI)
+
         # getting time
         #self.updateTime = ptime.time()
         # fps
@@ -469,8 +471,18 @@ class Main(QMainWindow):
         print("New image being displayed")
         self.img.setImage(self.PosView)
         """
-        # ------------------------------------------------------------
 
+        if self.FirstClick == True: 
+            self.PosRed = self.data[self.i,:,:].copy()
+            self.PosGreen = self.data[self.i,:,:].copy()
+            self.PosBlue = self.data[self.i,:,:].copy()
+
+            for neuron in self.neuron_colors.keys():
+                # 0--> R, 1 --> G, 2--> B, 3 --> rows, 4--> cols
+                self.PosRed[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][0]
+                self.PosGreen[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][1]
+                self.PosBlue[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][2]
+        # ------------------------------------------------------------
         for neuron in range(0, self.neuron_rows.shape[0]):
             row = self.neuron_rows[neuron]
             col = self.neuron_cols[neuron]
@@ -483,10 +495,11 @@ class Main(QMainWindow):
                 print(col_loc)
                 neuron_loc = np.intersect1d(row_loc, col_loc)
                 if neuron_loc.size:
+                    self.FirstClick = False 
                     print("Neuron:", neuron)
 
                     #Add neuron to selected neurons list
-                    self.selected_neurons.add(neuron)
+                    self.selected_neurons.add(neuron)  #set
 
                     name = 'n{}'.format(neuron) #Dictionary names
 
@@ -500,6 +513,25 @@ class Main(QMainWindow):
                     self.img.clear()
                     print("New image being displayed")
                     self.img.setImage(self.PosView)
+                    if self.Traces == True: 
+                        n = self.unmixed_traces[:, neuron]
+
+                        if self.first_run == True: 
+                            self.offset = 0
+                        if self.first_run == False: 
+                            self.offset = self.offset + self.prevMax + 150
+                        
+                        self.prevMax = n.max()
+                        n = n + self.offset
+                        neuron_name = 'n{}'.format(neuron)
+                        pen = pg.mkPen(color=(self.neuron_colors[neuron_name][0], self.neuron_colors[neuron_name][1], self.neuron_colors[neuron_name][2]))
+
+                        self.graphWidget.plot(self.num, n, pen=pen)
+                        self.first_run = False
+
+                        self.graphWidget.setFixedHeight(len(self.selected_neurons) * 150)
+
+
 
     def GTallon(self):
         print("GT Masks Always On")
@@ -949,11 +981,7 @@ class Main(QMainWindow):
                 self.PosGreen[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][1]
                 self.PosBlue[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][2]"""
 
-            #a = np.array([red[:,:,0], green[:,:,0], blue[:,:,0]]).transpose(1,2,0)
-
             
-            #for frame in range(0, self.data.shape[0]):
-            #self.PosView = np.array([self.PosRed[:,:], self.PosGreen[:,:], self.PosBlue[:,:]]).transpose(1,2,0)
             #-------------------------------------------------
             
             maskLabel = QMessageBox()
@@ -983,6 +1011,7 @@ class Main(QMainWindow):
     
     def display_traces(self):
         self.checkbox_trace.setEnabled(True)
+        self.Traces = True
 
         self.graphWidget = pg.PlotWidget()
         self.graphWidget1 = pg.PlotWidget()
@@ -990,25 +1019,25 @@ class Main(QMainWindow):
 
         #self.graphWidget.addLegend(offset = (100, 0))
 
-        unmixed_traces = scipy.io.loadmat('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/TUnCaT/data/unmixed_traces/alpha= 1.000/YST_part22.mat')['traces_nmfdemix']
-        num = np.arange(0,unmixed_traces.shape[0])
+        self.unmixed_traces = scipy.io.loadmat('C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/TUnCaT/data/unmixed_traces/alpha= 1.000/YST_part22.mat')['traces_nmfdemix']
+        self.num = np.arange(0,self.unmixed_traces.shape[0])
 
-        first_run = True
+        self.first_run = True
         for selected_neuron in self.selected_neurons:
-            n = unmixed_traces[:,selected_neuron]
+            n = self.unmixed_traces[:,selected_neuron]
             
-            if first_run == True:
-                offset = 0
-            if first_run == False: 
-                offset = offset + prevMax + 150
+            if self.first_run == True:
+                self.offset = 0
+            if self.first_run == False: 
+                self.offset = self.offset + self.prevMax + 150
 
-            prevMax = n.max()
-            n = n + offset
+            self.prevMax = n.max()
+            n = n + self.offset
             neuron_name = 'n{}'.format(selected_neuron)
             pen = pg.mkPen(color=(self.neuron_colors[neuron_name][0], self.neuron_colors[neuron_name][1], self.neuron_colors[neuron_name][2]))
             
-            self.graphWidget.plot(num, n, pen=pen, name = neuron_name)
-            first_run = False
+            self.graphWidget.plot(self.num, n, pen=pen, name = neuron_name)
+            self.first_run = False
 
 
 
@@ -1069,7 +1098,7 @@ class Main(QMainWindow):
 
         self.sublayoutBot.addStretch()  #Aligns them to the top
         self.sublayoutBotL.addStretch()  #Aligns them to the top
-
+        
         self.graphWidget.setFixedHeight(len(self.selected_neurons) * 150)
 
 
