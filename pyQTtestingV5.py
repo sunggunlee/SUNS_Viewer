@@ -85,6 +85,7 @@ class Main(QMainWindow):
         #self.preProcess.clicked.connect(self.pre_process)
         self.preProcess.clicked.connect(self.open_pre_process)
 
+
         self.cellSeg = QPushButton('Cell Segmentation')
         self.cellSeg.setEnabled(False)
         self.cellSeg.clicked.connect(self.open_cell_seg)
@@ -993,19 +994,6 @@ class Main(QMainWindow):
             #Initialize/Empty selected neurons each time new masks loaded
             self.selected_neurons = set()
 
-            #---------------------------------------------
-            """ self.PosRed = self.data[self.i,:,:].copy()
-            self.PosGreen = self.data[self.i,:,:].copy()
-            self.PosBlue = self.data[self.i,:,:].copy()
-
-            for neuron in self.neuron_colors.keys():
-                # 0--> R, 1 --> G, 2--> B, 3 --> rows, 4--> cols
-                self.PosRed[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][0]
-                self.PosGreen[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][1]
-                self.PosBlue[self.neuron_colors[neuron][4],self.neuron_colors[neuron][3]] = self.neuron_colors[neuron][2]"""
-
-            
-            #-------------------------------------------------
             
             maskLabel = QMessageBox()
             maskLabel.setWindowTitle("SUNS GUI")
