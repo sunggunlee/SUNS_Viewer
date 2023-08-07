@@ -6,7 +6,6 @@ import sys
 import os.path
 import settings 
 
-
 settings.myList['base_path'] = os.getcwd()
 sys.path.append('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS')
 
@@ -43,24 +42,264 @@ class ImageView(pg.ImageView):
     def __init__(self, *args, **kwargs):
         pg.ImageView.__init__(self, *args, **kwargs)
 
-
+#Main Class (Opens first)
 class Main(QMainWindow):
-    frameChanged = pyqtSignal([], [int])
+    def __init__(self):
+        super().__init__() 
 
+        self.setWindowTitle("SUNS GUI")
+        self.setGeometry(500, 500, 1100, 900) 
+        self.setFixedSize(1100, 900)
+
+    #%% Widgets
+        # creating a widget object
+        widget = QWidget()
+
+#------------------------Top Horizontal-------------------------------------#
+        self.t3t1Button = QPushButton('Train 3 Test 1')
+        self.t3t1Button.setEnabled(True)
+        self.t3t1Button.clicked.connect(lambda: self.train_method("t3t1"))
+
+        #self.t3t1Button.clicked.connect(self.temp_unmix_start)
+        #self.tempUnmixButton.setFixedWidth(500) # originally 320
+        #self.tempUnmixButton.setFixedHeight(100)
+
+        self.t3t1MultiButton = QPushButton('Train 3 Test 1 Multi')
+        self.t3t1MultiButton.setEnabled(True)
+        self.t3t1MultiButton.clicked.connect(lambda: self.train_method("t3t1Multi"))
+
+
+        self.t1t3Button = QPushButton('Train 1 Test 3')
+        self.t1t3Button.setEnabled(True)
+        self.t1t3Button.clicked.connect(lambda: self.train_method("t1t3"))
+
+
+        self.tAlltAllButton = QPushButton('Train All Test All')
+        self.tAlltAllButton.setEnabled(True)
+        self.tAlltAllButton.clicked.connect(lambda: self.train_method("tAlltAll"))
+
+
+#------------------------Second Horizontal----------------------------------#
+        myFont= QFont()
+        myFont.setBold(True)
+
+        self.trainingLabel = QLabel("Movie Files")
+        self.trainingLabel.setFont(myFont)
+
+        self.GTLabel = QLabel("GT Masks")
+        self.GTLabel.setFont(myFont)
+#------------------------Left Vertical----------------------------------#
+        self.v1 = QPushButton('Upload')
+        self.v1.setEnabled(True)
+        self.v1.clicked.connect(lambda: self.upload_files("v1"))
+
+        self.v1Label = QLabel('No File')
+
+        self.v2 = QPushButton('Upload')
+        self.v2.setEnabled(True)
+        self.v2.clicked.connect(lambda: self.upload_files("v2"))
+
+        self.v2Label = QLabel('No File')
+
+        self.v3 = QPushButton('Upload')
+        self.v3.setEnabled(True)
+        self.v3.clicked.connect(lambda: self.upload_files("v3"))
+
+        self.v3Label = QLabel('No File')
+
+        self.v4 = QPushButton('Upload')
+        self.v4.setEnabled(True)
+        self.v4.clicked.connect(lambda: self.upload_files("v4"))
+        self.v4Label = QLabel('No File')
+
+#------------------------Right Vertical----------------------------------#
+        self.GT1 = QPushButton('Upload')
+        self.GT1.setEnabled(True)
+        self.GT1.clicked.connect(lambda: self.upload_files("GT1"))
+        self.GT1Label = QLabel('No File')
+
+        self.GT2 = QPushButton('Upload')
+        self.GT2.setEnabled(True)
+        self.GT2.clicked.connect(lambda: self.upload_files("GT2"))
+        self.GT2Label = QLabel('No File')
+
+        self.GT3 = QPushButton('Upload')
+        self.GT3.setEnabled(True)
+        self.GT3.clicked.connect(lambda: self.upload_files("GT3"))
+        self.GT3Label = QLabel('No File')
+
+        self.GT4 = QPushButton('Upload')
+        self.GT4.setEnabled(True)
+        self.GT4.clicked.connect(lambda: self.upload_files("GT4"))
+        self.GT4Label = QLabel('No File')
+
+
+        self.complete = QPushButton('Run Training')
+        self.complete.setEnabled(True)
+        #self.preProcess.clicked.connect(self.pre_process)
+        self.complete.clicked.connect(self.open_video_player)  
+
+        self.layout = QGridLayout()
+        self.Hlayout1 = QHBoxLayout() 
+        self.Hlayout2 = QHBoxLayout()
+        self.Hlayout3 = QHBoxLayout()
+        self.Hlayout4 = QHBoxLayout()
+        self.Hlayout5 = QHBoxLayout()
+        self.Hlayout6 = QHBoxLayout()
+
+        self.HlayoutR1 = QHBoxLayout()
+        self.HlayoutR2 = QHBoxLayout()
+        self.HlayoutR3 = QHBoxLayout()
+        self.HlayoutR4 = QHBoxLayout()
+
+        widget.setLayout(self.layout)
+        self.layout.addLayout(self.Hlayout1, 0,0,1,2) #spans two columns
+        self.layout.addLayout(self.Hlayout2, 1,0,1,2)
+        self.layout.addLayout(self.Hlayout3, 2,0,1,2)
+        self.layout.addLayout(self.Hlayout4, 3,0,1,2)
+        self.layout.addLayout(self.Hlayout5, 4,0,1,2)
+        self.layout.addLayout(self.Hlayout6, 5,0,1,2)
+
+
+        self.Hlayout1.addWidget(self.t3t1Button)
+        self.Hlayout1.addWidget(self.t3t1MultiButton)
+        self.Hlayout1.addWidget(self.t1t3Button)
+        self.Hlayout1.addWidget(self.tAlltAllButton)
+
+        self.Hlayout2.addWidget(self.trainingLabel,alignment = (Qt.AlignmentFlag.AlignCenter))
+        self.Hlayout2.addWidget(self.GTLabel,alignment = (Qt.AlignmentFlag.AlignCenter))
+
+        self.Hlayout3.addWidget(self.v1, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout3.addWidget(self.v1Label,alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout3.addWidget(self.GT1,alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout3.addWidget(self.GT1Label,alignment = (Qt.AlignmentFlag.AlignLeft))
+
+        self.Hlayout4.addWidget(self.v2, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout4.addWidget(self.v2Label, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout4.addWidget(self.GT2, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout4.addWidget(self.GT2Label, alignment = (Qt.AlignmentFlag.AlignLeft))
+
+        self.Hlayout5.addWidget(self.v3, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout5.addWidget(self.v3Label, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout5.addWidget(self.GT3, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout5.addWidget(self.GT3Label, alignment = (Qt.AlignmentFlag.AlignLeft))
+        
+        self.Hlayout6.addWidget(self.v4, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout6.addWidget(self.v4Label, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout6.addWidget(self.GT4, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout6.addWidget(self.GT4Label, alignment = (Qt.AlignmentFlag.AlignLeft))
+
+        self.layout.addWidget(self.complete, 6,0,1,2, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.setCentralWidget(widget)
+        print("Free GPU Memory:", get_gpu_memory(), " MB")
+
+
+    def open_video_player(self):
+        #Close the current training/testing loading screen 
+        os.chdir('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_1_test_3')
+
+        with open("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/train_1_test_3/demo_train_CNN_params_1to3_GUI.py") as d:
+                exec(d.read())
+
+        #Need to change directory back?
+        videoLoader.close()
+        self.stackViewer = VideoPlayer(self)
+        self.stackViewer.show()
+        self.stackViewer.load_data()
+        self.stackViewer.updateData()
+    
+    def upload_files(self, button_name):
+        fileName, dummy = QFileDialog.getOpenFileName(self, "Open input file")
+        fileName = str(fileName)
+        print("Filename:", fileName)
+        if fileName.endswith(".h5"):  #In this case an input video 
+            print("This is an h5 file and will be converted to a numpy array")
+            hf_in = h5py.File(fileName, 'r')
+            keys1 = list(hf_in.keys())
+            data = np.array(hf_in[keys1[0]][:]) 
+
+            file_path_components = fileName.split('/')
+            vidName = file_path_components[-1].rsplit('.', 1)
+            print(vidName)
+
+            settings.myVideos['{}'.format(button_name)] = data  #Set data
+            settings.myVideos['{}'.format(button_name)+'Name'] = vidName[0] #Set name
+            settings.myVideos['{}'.format(button_name)+'Loc'] = fileName  #set file path 
+            
+            if button_name =='v1':
+                self.v1Label.setText(vidName[0]+'.'+vidName[1])
+            elif button_name == 'v2':
+                self.v2Label.setText(vidName[0]+'.'+vidName[1])
+            elif button_name == 'v3':
+                self.v3Label.setText(vidName[0]+'.'+vidName[1])
+            elif button_name == 'v4':
+                self.v4Label.setText(vidName[0]+'.'+vidName[1])
+
+            print("button_name {}".format(button_name))
+            print(settings.myVideos['v1'].shape)
+
+        if fileName.endswith(".mat"):  #Mask being loaded
+            try:
+                mask_in = scipy.io.loadmat(fileName)
+            except NotImplementedError:
+                mask_in = mat73.loadmat(fileName)
+            
+            keys = list(mask_in.keys())
+            print(keys)
+            mask = np.array(mask_in[keys[0]]).transpose((2,1,0))
+            print('GT mask has been loaded with dim:', mask.shape)
+
+            file_path_components = fileName.split('/')
+            maskName = file_path_components[-1].rsplit('.', 1)
+            print(maskName)
+
+            settings.myVideos['{}'.format(button_name)] = mask  #Set data
+            settings.myVideos['{}'.format(button_name)+'Name'] = maskName[0] #Set name
+            settings.myVideos['{}'.format(button_name)+'Loc'] = fileName
+
+
+            if button_name =='GT1':
+                self.GT1Label.setText(maskName[0])
+            elif button_name == 'GT2':
+                self.GT2Label.setText(maskName[0])
+            elif button_name == 'GT3':
+                self.GT3Label.setText(maskName[0])
+                #self.GT3Label.setText(maskName[0]+'.'+maskName[1])
+            elif button_name == 'GT4':
+                self.GT4Label.setText(maskName[0])
+            print(settings.myVideos)
+
+    def train_method(self, train_type):
+        print("train type {}".format(train_type))
+        if train_type =='t1t3':
+            print("Setting training for train_1_test_3")
+        else:
+            print("Other train type has been selected")
+
+        
+
+
+
+class VideoPlayer(QMainWindow):
+    frameChanged = pyqtSignal([], [int])
+    """
     def __init__(self):
         super().__init__()  #initializes everything that the Qwidget object
                                 #initializes before adding your own initialization 
-        
+    """
+    def __init__(self,parent):
+        super(VideoPlayer, self).__init__(parent) 
         #self.setMouseTracking(True)
         #General Information 
-        # setting title
+
+       # setting title
         self.setWindowTitle("SUNS GUI")
  
         # setting geometry,moves the initial pop-up around x,y,width height?
 
         #self.setGeometry(100, 100, 1700, 600)       
-        self.setGeometry(500, 500, 1700, 600)       
-
+        self.setGeometry(500, 500, 1700, 600)   
+   
 #%% Widgets
         # creating a widget object
         widget = QWidget()
@@ -224,6 +463,7 @@ class Main(QMainWindow):
             self.on = True
             self.GTon = False
             self.TempOn = False
+            self.preOn = False
             self.TraceOn = False
             self.FirstClick = True   #First click for neuron selection 
             self.Traces = False   #Traces generated (not generated from initialization of GUI)
@@ -501,7 +741,7 @@ class Main(QMainWindow):
 
                     #Add neuron to selected neurons list
 
-                    #If getting rid of neuron
+                    #Removing previously added neuron
                     if neuron in self.selected_neurons: 
                         self.selected_neurons.remove(neuron)
                         print("Getting rid of neuron")
@@ -519,7 +759,8 @@ class Main(QMainWindow):
                         self.graphWidget.removeItem(self.plotItems[neuron])
                         #Adjust the offset since a trace is being removed
                         self.offset -= self.unmixed_traces[:,neuron].max() - 150
-            
+
+                    #Adding New Neuron 
                     elif neuron not in self.selected_neurons:
                         self.selected_neurons.add(neuron)  #set
 
@@ -2025,11 +2266,18 @@ if __name__ == '__main__':
         return memory_free_values
 
     # Create a numpy stack viewer and load an image stack file to display.
-    stackViewer = Main()
+    videoLoader = Main()
+    videoLoader.show()
+
+    #-------------------- This needs to go into function that calls the VideoPlayer in the Main class. 
+    """
+    stackViewer = VideoPlayer()
     stackViewer.load_data() #Pops up the file dialog
     stackViewer.preOn = False
     stackViewer.updateData() #Immediately starts playing
+    """
+    #-----------------------------------
     
     # Show viewer and run application.
-    #stackViewer.show()
+    
     sys.exit(app.exec_())

@@ -5,12 +5,19 @@
 import numpy as np 
 import h5py
 
-global myList, myData, Params_Pre, Params_unmix
+global myList, myData, myVideos, Params_Pre, Params_unmix
 
 myList = {'video_name':'', 'mask_path':'', 'GTpred': False, 'SUNS_path':'C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS', 
           'TUN_path': 'C:/Users/sungg/Downloads/Gong 2023 Summer/pyQT/TUnCaT', 'base_path':''}
 
 myData = {'preprocess_data': 0, 'spatial_weight':0, 'temp_data': 0, 'temporal_unmixing':0, 'video_input': 0 , "start": 0}
+
+myVideos = {'v1':0, 'v2': 0, 'v3': 0, 'v4': 0, 
+            'GT1': 0, 'GT2':0, 'GT3': 0, 'GT4':0,
+            'v1Name':'', 'v2Name': '', 'v3Name': '', 'v4Name': '', 
+            'GT1Name':'', 'GT2Name':'', 'GT3Name':'', 'GT4Name':'',
+            'v1Loc':'', 'v2Loc': '', 'v3Loc': '', 'v4Loc': '', 
+            'GT1Loc':'', 'GT2Loc':'', 'GT3Loc':'', 'GT4Loc':''}
 
 #%% myList
 #0 Preprocess video name
