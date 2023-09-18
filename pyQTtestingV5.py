@@ -42,356 +42,28 @@ class ImageView(pg.ImageView):
     def __init__(self, *args, **kwargs):
         pg.ImageView.__init__(self, *args, **kwargs)
 
-#Main Class (Opens first)
-class Main(QMainWindow):
-    def __init__(self):
-        super().__init__() 
-
-        self.setWindowTitle("SUNS GUI: Training")
-        self.setGeometry(500, 500, 1100, 900) 
-        self.setFixedSize(1100, 900)
-
-    #%% Widgets
-        # creating a widget object
-        widget = QWidget()
-#------------------------Top Horizontal----------------------------------#
-        myFont= QFont()
-        myFont.setBold(True)
-
-        self.trainingLabel = QLabel("Movie Files")
-        self.trainingLabel.setFont(myFont)
-
-        self.GTLabel = QLabel("GT Masks")
-        self.GTLabel.setFont(myFont)
-
-        self.trainFramesLabel = QLabel("Number of Training Frames:")
-        self.trainFrames = QLineEdit('2400')
-        self.trainFrames.setFixedWidth(150)
-
-        #self.minAreaVal.setMaximumWidth(240)
-        #self.trainFrames.setFixedWidth(100)
-
-#------------------------Left Vertical----------------------------------#
-        self.v1 = QPushButton('Upload')
-        self.v1.setEnabled(True)
-        self.v1.clicked.connect(lambda: self.upload_files("v1"))
-        self.v1Label = QLabel('No File')
-
-        self.v2 = QPushButton('Upload')
-        self.v2.setEnabled(True)
-        self.v2.clicked.connect(lambda: self.upload_files("v2"))
-        self.v2Label = QLabel('No File')
-
-        self.v3 = QPushButton('Upload')
-        self.v3.setEnabled(True)
-        self.v3.clicked.connect(lambda: self.upload_files("v3"))
-        self.v3Label = QLabel('No File')
-
-        self.v4 = QPushButton('Upload')
-        self.v4.setEnabled(True)
-        self.v4.clicked.connect(lambda: self.upload_files("v4"))
-        self.v4Label = QLabel('No File')
-        
-        """
-        self.v5 = QPushButton('Upload')
-        self.v5.setEnabled(True)
-        self.v5.clicked.connect(lambda: self.upload_files("v5"))
-        self.v5Label = QLabel('No File')
-
-        self.v6 = QPushButton('Upload')
-        self.v6.setEnabled(True)
-        self.v6.clicked.connect(lambda: self.upload_files("v6"))
-        self.v6Label = QLabel('No File')
-
-        self.v7 = QPushButton('Upload')
-        self.v7.setEnabled(True)
-        self.v7.clicked.connect(lambda: self.upload_files("v7"))
-        self.v7Label = QLabel('No File')
-
-        self.v8 = QPushButton('Upload')
-        self.v8.setEnabled(True)
-        self.v8.clicked.connect(lambda: self.upload_files("v8"))
-        self.v8Label = QLabel('No File')
-
-        self.v9 = QPushButton('Upload')
-        self.v9.setEnabled(True)
-        self.v9.clicked.connect(lambda: self.upload_files("v9"))
-        self.v9Label = QLabel('No File')
-        """
-        #Initialize Variables
-        """self.v5 = self.v5Label = self.v6 = self.v6Label = self.v7 = self.v7Label = None
-        self.v8 = self.v8Label = self.v9 = self.v9Label = None
-        
-        self.btnList = ['self.v5', 'self.v5Label', 'self.v6', 'self.v6Label',
-                        'self.v7', 'self.v7Label', 'self.v8', 'self.v8Label',
-                        'self.v9', 'self.v9Label']
-        self.index = 0"""
-#------------------------Right Vertical----------------------------------#
-        self.GT1 = QPushButton('Upload')
-        self.GT1.setEnabled(False)
-        self.GT1.clicked.connect(lambda: self.upload_files("GT1"))
-        self.GT1Label = QLabel('No File')
-
-        self.GT2 = QPushButton('Upload')
-        self.GT2.setEnabled(False)
-        self.GT2.clicked.connect(lambda: self.upload_files("GT2"))
-        self.GT2Label = QLabel('No File')
-
-        self.GT3 = QPushButton('Upload')
-        self.GT3.setEnabled(False)
-        self.GT3.clicked.connect(lambda: self.upload_files("GT3"))
-        self.GT3Label = QLabel('No File')
-
-        self.GT4 = QPushButton('Upload')
-        self.GT4.setEnabled(False)
-        self.GT4.clicked.connect(lambda: self.upload_files("GT4"))
-        self.GT4Label = QLabel('No File')
-
-        self.GT5 = QPushButton('Upload')
-        self.GT5.setEnabled(False)
-        self.GT5.clicked.connect(lambda: self.upload_files("GT5"))
-        self.GT5Label = QLabel('No File')
-
-        self.GT6 = QPushButton('Upload')
-        self.GT6.setEnabled(False)
-        self.GT6.clicked.connect(lambda: self.upload_files("GT6"))
-        self.GT6Label = QLabel('No File')
-
-        self.GT7 = QPushButton('Upload')
-        self.GT7.setEnabled(False)
-        self.GT7.clicked.connect(lambda: self.upload_files("GT7"))
-        self.GT7Label = QLabel('No File')
-
-        self.GT8 = QPushButton('Upload')
-        self.GT8.setEnabled(False)
-        self.GT8.clicked.connect(lambda: self.upload_files("GT8"))
-        self.GT8Label = QLabel('No File')
-
-        self.GT9 = QPushButton('Upload')
-        self.GT9.setEnabled(False)
-        self.GT9.clicked.connect(lambda: self.upload_files("GT9"))
-        self.GT9Label = QLabel('No File')
-
-
-        self.runTrain = QPushButton('Run Training')
-        self.runTrain.setEnabled(True)
-        #self.preProcess.clicked.connect(self.pre_process)
-        self.runTrain.clicked.connect(self.open_video_player)  
-
-        self.addVideos = QPushButton('Add Videos')
-        self.addVideos.setEnabled(True)
-        #self.addVideos.clicked.connect(self.add_video_row)
-        self.addVideos.setIcon(self.style().standardIcon(QStyle.SP_ArrowDown))
-
-
-        self.layout = QGridLayout()
-        self.Hlayout1 = QHBoxLayout() 
-        self.Hlayout2 = QHBoxLayout()
-        self.Hlayout3 = QHBoxLayout()
-        self.Hlayout4 = QHBoxLayout()
-        self.Hlayout5 = QHBoxLayout()
-        self.Hlayout6 = QHBoxLayout()
-        self.Hlayout7 = QHBoxLayout()
-        self.Hlayout8 = QHBoxLayout()
-        self.Hlayout9 = QHBoxLayout()
-        self.Hlayout10 = QHBoxLayout()
-        self.HlayoutLast = QHBoxLayout()
-
-
-        self.HlayoutR1 = QHBoxLayout()
-        self.HlayoutR2 = QHBoxLayout()
-        self.HlayoutR3 = QHBoxLayout()
-        self.HlayoutR4 = QHBoxLayout()
-
-        widget.setLayout(self.layout)
-        self.layout.addLayout(self.Hlayout1, 0,0,1,2) #spans two columns
-        self.layout.addLayout(self.Hlayout2, 1,0,1,2)
-        self.layout.addLayout(self.Hlayout3, 2,0,1,2)
-        self.layout.addLayout(self.Hlayout4, 3,0,1,2)
-        self.layout.addLayout(self.Hlayout5, 4,0,1,2)
-        self.layout.addLayout(self.Hlayout6, 5,0,1,2)
-        self.layout.addLayout(self.Hlayout7, 6,0,1,2)
-        self.layout.addLayout(self.Hlayout8, 7,0,1,2)
-        self.layout.addLayout(self.Hlayout9, 8,0,1,2)
-        self.layout.addLayout(self.Hlayout10, 9,0,1,2)
-
-        self.HLayoutList = [self.Hlayout7, self.Hlayout8, self.Hlayout9, self.Hlayout10]
-        self.Hlayout2.addWidget(self.trainingLabel,alignment = (Qt.AlignmentFlag.AlignCenter))
-        self.Hlayout2.addWidget(self.GTLabel,alignment = (Qt.AlignmentFlag.AlignCenter))
-
-        self.Hlayout3.addWidget(self.v1, alignment = (Qt.AlignmentFlag.AlignRight))
-        self.Hlayout3.addWidget(self.v1Label,alignment = (Qt.AlignmentFlag.AlignLeft))
-        self.Hlayout3.addWidget(self.GT1,alignment = (Qt.AlignmentFlag.AlignRight))
-        self.Hlayout3.addWidget(self.GT1Label,alignment = (Qt.AlignmentFlag.AlignLeft))
-
-        self.Hlayout4.addWidget(self.v2, alignment = (Qt.AlignmentFlag.AlignRight))
-        self.Hlayout4.addWidget(self.v2Label, alignment = (Qt.AlignmentFlag.AlignLeft))
-        self.Hlayout4.addWidget(self.GT2, alignment = (Qt.AlignmentFlag.AlignRight))
-        self.Hlayout4.addWidget(self.GT2Label, alignment = (Qt.AlignmentFlag.AlignLeft))
-
-        self.Hlayout5.addWidget(self.v3, alignment = (Qt.AlignmentFlag.AlignRight))
-        self.Hlayout5.addWidget(self.v3Label, alignment = (Qt.AlignmentFlag.AlignLeft))
-        self.Hlayout5.addWidget(self.GT3, alignment = (Qt.AlignmentFlag.AlignRight))
-        self.Hlayout5.addWidget(self.GT3Label, alignment = (Qt.AlignmentFlag.AlignLeft))
-        
-        self.Hlayout6.addWidget(self.v4, alignment = (Qt.AlignmentFlag.AlignRight))
-        self.Hlayout6.addWidget(self.v4Label, alignment = (Qt.AlignmentFlag.AlignLeft))
-        self.Hlayout6.addWidget(self.GT4, alignment = (Qt.AlignmentFlag.AlignRight))
-        self.Hlayout6.addWidget(self.GT4Label, alignment = (Qt.AlignmentFlag.AlignLeft))
-
-        self.num_rows = self.layout.rowCount()
-        self.end_row = self.layout.rowCount()
-        self.layout.addLayout(self.HlayoutLast, self.end_row, 0,1,2)
-        #self.layout.addWidget(self.addVideos, self.end_row,0,1,2, alignment = (Qt.AlignmentFlag.AlignLeft))
-        self.HlayoutLast.addWidget(self.trainFramesLabel, alignment = (Qt.AlignmentFlag.AlignRight))
-        self.HlayoutLast.addWidget(self.trainFrames, alignment = (Qt.AlignmentFlag.AlignLeft))
-        self.HlayoutLast.addWidget(self.runTrain, alignment = (Qt.AlignmentFlag.AlignRight))
-
-
-        self.setCentralWidget(widget)
-        print("Free GPU Memory:", get_gpu_memory(), " MB")
-
-
-    def open_video_player(self):
-        #Close the current training/testing loading screen 
-        settings.myList['num_train_per'] = int(self.trainFrames.text())
-        
-        """
-        os.chdir('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/GUI_files')
-
-        with open("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/GUI_files/demo_train_CNN_params_Exp.py") as d:
-                exec(d.read())
-        """
-        #Need to change directory back?
-        #videoLoader.close()
-        self.stackViewer = VideoPlayer(self)
-        self.stackViewer.show()
-        self.stackViewer.load_data()
-        self.stackViewer.updateData()
-    
-    def upload_files(self, button_name):
-        fileName, dummy = QFileDialog.getOpenFileName(self, "Open input file")
-        fileName = str(fileName)
-        print("Filename:", fileName)
-        print("num_train_per:", settings.myList['num_train_per'])
-        if fileName.endswith(".h5"):  #In this case an input video 
-            print("This is an h5 file and will be converted to a numpy array")
-            hf_in = h5py.File(str(fileName), 'r')
-            print("hdf5 loaded")
-            keys1 = list(hf_in.keys())
-            
-            #data = np.array(hf_in[keys1[0]][:]) 
-            data = hf_in[keys1[0]]
-            file_path_components = fileName.split('/')
-            vidName = file_path_components[-1].rsplit('.', 1)
-            print(vidName)
-
-            settings.myVideos['{}'.format(button_name)] = data  #Set data
-            settings.myVideos['{}'.format(button_name)+'Name'] = vidName[0] #Set name
-            settings.myVideos['{}'.format(button_name)+'Loc'] = fileName  #set file path 
-            
-            if button_name =='v1':
-                self.v1Label.setText(vidName[0]+'.'+vidName[1])
-                self.GT1.setEnabled(True)
-            elif button_name == 'v2':
-                self.v2Label.setText(vidName[0]+'.'+vidName[1])
-                self.GT2.setEnabled(True)
-            elif button_name == 'v3':
-                self.v3Label.setText(vidName[0]+'.'+vidName[1])
-                self.GT3.setEnabled(True)
-            elif button_name == 'v4':
-                self.v4Label.setText(vidName[0]+'.'+vidName[1])
-                self.GT4.setEnabled(True)
-
-            print("button_name {}".format(button_name))
-            print(settings.myVideos['v1'].shape)
-            
-        if fileName.endswith(".mat"):  #Mask being loaded
-            try:
-                mask_in = scipy.io.loadmat(fileName)
-            except NotImplementedError:
-                mask_in = mat73.loadmat(fileName)
-            
-            keys = list(mask_in.keys())
-            print(keys)
-
-            for index in range(0,len(keys)): 
-                try: 
-                    mask_test = np.array(mask_in[keys[index]]).transpose((2,1,0))
-                    index = button_name[2]  #Mask index 
-                    print("Index:", index)
-                    print("Corresponding Video shape:", settings.myVideos['v{}'.format(index)].shape)
-                    if mask_test.shape[1:3] == settings.myVideos['v{}'.format(index)].shape[1:3]: 
-                        #Check that mask shape is same as video shape
-                        mask = mask_test
-                        print("Corresponding Mask determined")
-                except: 
-                    continue
-            
-            #mask = np.array(mask_in[keys[0]]).transpose((2,1,0))
-            print('GT mask has been loaded with dim:', mask.shape)
-
-            file_path_components = fileName.split('/')
-            maskName = file_path_components[-1].rsplit('.', 1)
-            print(maskName)
-
-            settings.myVideos['{}'.format(button_name)] = mask  #Set data
-            settings.myVideos['{}'.format(button_name)+'Name'] = maskName[0] #Set name
-            settings.myVideos['{}'.format(button_name)+'Loc'] = fileName
-
-
-            if button_name =='GT1':
-                self.GT1Label.setText(maskName[0])
-            elif button_name == 'GT2':
-                self.GT2Label.setText(maskName[0])
-            elif button_name == 'GT3':
-                self.GT3Label.setText(maskName[0])
-                #self.GT3Label.setText(maskName[0]+'.'+maskName[1])
-            elif button_name == 'GT4':
-                self.GT4Label.setText(maskName[0])
-            print(settings.myVideos)
-            
-
-    def add_video_row(self):
-        print("Adding Video Row")
-        self.end_row += 1
-        
-        globals()[self.btnList[self.index]] = QPushButton('Upload')
-        
-        #self.v5.setEnabled(True)
-        #self.v5.clicked.connect(lambda: self.upload_files("v1"))
-        globals()[self.btnList[self.index+1]] = QLabel('No File')
-        
-        print(self.btnList[self.index])
-        print(self.v5)
-        
-        self.HLayoutList[self.index].addWidget(self.v5, alignment = (Qt.AlignmentFlag.AlignRight))
-        self.HLayoutList[self.index].addWidget(self.v5Label, alignment = (Qt.AlignmentFlag.AlignLeft))
-        #self.HLayoutList[0].addWidget(self.GT5,alignment = (Qt.AlignmentFlag.AlignRight))
-        #self.HLayoutList[0].addWidget(self.GT5Label,alignment = (Qt.AlignmentFlag.AlignLeft))
-        self.index+=2
-        #self.runTrain.hide()
-        #self.addVideos.hide()
-        #self.layout.addWidget(self.runTrain, 7,0,1,2, alignment = (Qt.AlignmentFlag.AlignRight))
-        #self.layout.addWidget(self.addVideos, self.end_row,0,1,2, alignment = (Qt.AlignmentFlag.AlignLeft))
-        #self.layout.show()
-        #self.layout.addLayout(self.Hlayout6, 5,0,1,2)
+class SelectDelegate(QStyledItemDelegate):
+    def initStyleOption(self, opt, index):
+        super().initStyleOption(opt, index)
+        if self.parent().currentIndex() == index.row():
+            opt.backgroundBrush = QBrush(Qt.yellow)
+            #print(self.parent().currentIndex())
 
 
 
-        
-
-
-
+#Main Class (Opens first)   
 class VideoPlayer(QMainWindow):
     frameChanged = pyqtSignal([], [int])
     """
     def __init__(self):
         super().__init__()  #initializes everything that the Qwidget object
                                 #initializes before adding your own initialization 
-    """
+    
     def __init__(self,parent):
         super(VideoPlayer, self).__init__(parent) 
+    """
+    def __init__(self):
+        super().__init__()
         #self.setMouseTracking(True)
         #General Information 
         
@@ -411,9 +83,12 @@ class VideoPlayer(QMainWindow):
         Menulabel = QLabel("Side Menu")
         
         self.combobox = QComboBox()
-        self.combobox.addItems([settings.myVideos['v1Name'], settings.myVideos['v2Name'],
-                                settings.myVideos['v3Name'], settings.myVideos['v4Name']])
+        #self.combobox.addItems([settings.myVideos['v1Name'], settings.myVideos['v2Name'],
+        #                        settings.myVideos['v3Name'], settings.myVideos['v4Name']])
         self.combobox.activated.connect(lambda: self.load_data("switch"))
+        self.model = self.combobox.model()
+        self.combobox.setItemDelegate(
+            SelectDelegate(self.combobox))
 
         #Raw Video Label
         self.rawVidLabel = QLabel("Raw Video")
@@ -421,17 +96,20 @@ class VideoPlayer(QMainWindow):
         #Play/Pause Button
         self.playButton = QPushButton()
         self.playButton.setEnabled(True)
-        self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPause))
+        self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
         self.playButton.clicked.connect(self.play)
 
-        self.uploadTestVid = QPushButton()
+        self.training = QPushButton("Training")
+        self.training.setEnabled(True)
+        self.training.clicked.connect(self.open_training)
+
+        self.uploadTestVid = QPushButton("Upload Video")
         self.uploadTestVid.setEnabled(True)
         self.uploadTestVid.clicked.connect(lambda: self.load_data("load"))
 
-
         #Play/Pause Button
         self.preProcess = QPushButton('Pre-Process Video')
-        self.preProcess.setEnabled(True)
+        self.preProcess.setEnabled(False)
         #self.preProcess.clicked.connect(self.pre_process)
         self.preProcess.clicked.connect(self.open_pre_process)
 
@@ -572,7 +250,7 @@ class VideoPlayer(QMainWindow):
         # helps in incrementing
         self.i = 0
         if self.i == 0: 
-            self.on = True
+            self.on = False
             self.GTon = False
             self.TempOn = False
             self.preOn = False
@@ -600,6 +278,7 @@ class VideoPlayer(QMainWindow):
         
         self.layout.addLayout(self.sublayout3, 1,0)
         self.sublayout3.addWidget(self.combobox)
+        self.sublayout3.addWidget(self.training)
         self.sublayout3.addWidget(self.uploadTestVid)
         self.sublayout3.addWidget(self.preProcess)
         self.sublayout3.addWidget(self.cellSeg)
@@ -651,21 +330,65 @@ class VideoPlayer(QMainWindow):
     def load_data(self, action):
         if (action == 'load'):   #loading new test video
             self.test_fileName, dummy = QFileDialog.getOpenFileName(self, "Open input file")
+            print("Test File Name:", self.test_fileName)
             file_path_components = self.test_fileName.split('/')
             testVideo = file_path_components[-1].rsplit('.', 1)
             testVideo = testVideo[0]
+            print("TestVideo:", testVideo)
+            print("Index:", settings.myList['cindex'])
 
-            self.combobox.addItems(testVideo)
+
+            #Add the test video to combobox
+            self.combobox.addItem(testVideo + " (T)")
+
+            if self.test_fileName.endswith(".h5"):
+                print("This is an h5 file and will be converted to a numpy array")
+                hf_in = h5py.File(self.test_fileName, 'r')
+                keys1 = list(hf_in.keys())
+                data = hf_in[keys1[0]]
+                self.data = data
+                print("First Window:", self.data.shape)
+                
+                self.file_path_components = self.test_fileName.split('/')
+                self.inputVideo = self.file_path_components[-1].rsplit('.', 1)  #Obtain actual file name
+                #Add to Global Variables List
+                
+                #video_name variable reserved for the test video 
+                settings.myList['video_name'] = self.inputVideo[0]
+                #Once test video has been loaded, the pre-processing video is operable
+                self.preProcess.setEnabled(True)
+
+                self.img.setImage(self.data[self.i])
+            
+
 
         if (action == 'switch'):  #switching between test videos 
-            settings.myList['cindex'] = self.combobox.currentIndex() + 1 #zero indexed
+            settings.myList['cindex'] = self.combobox.currentIndex()  #zero indexed
+            AllItems = [self.combobox.itemText(i) for i in range(self.combobox.count())]
+            print("ComboBox entries:", AllItems)
+            print("Current Entry:", self.combobox.itemText(settings.myList['cindex']))
+            """
             try:
                 fileName = settings.myVideos['v{}Loc'.format(settings.myList['cindex'])]
                 self.fileName = str(fileName)
             except TypeError:
                 fileName = self.test_fileName
-            ###### -------- Added
-            if fileName.endswith(".h5"):
+            """
+            movieName = str(self.combobox.itemText(settings.myList['cindex'])+'.h5') 
+            print('movieName:', movieName)
+            print("testVideo:", settings.myList['video_name'])
+            
+            for key, value in settings.myVideos.items():
+                if key.startswith('v') and key.endswith('Loc') and value.endswith('{}'.format(movieName)):
+                    self.fileName = str(value)
+            
+            #FileName is defined as the test video
+            if movieName == settings.myList['video_name']+' (T).h5': #(T) indicating test video
+                print("This is the test video")
+                self.fileName = self.test_fileName
+
+            # fileName is the path for the video that is displayed 
+            if self.fileName.endswith(".h5"):
                 print("This is an h5 file and will be converted to a numpy array")
                 hf_in = h5py.File(self.fileName, 'r')
                 keys1 = list(hf_in.keys())
@@ -677,22 +400,25 @@ class VideoPlayer(QMainWindow):
                 self.inputVideo = self.file_path_components[-1].rsplit('.', 1)  #Obtain actual file name
                 #Add to Global Variables List
                 
-                settings.myList['video_name'] = self.inputVideo[0]
+                #settings.myList['video_name'] = self.inputVideo[0]
 
-                self.img.setImage(self.data[0])
-                self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
+                self.img.setImage(self.data[self.i])
+                #self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
             
 
             #Need to show the first frame
             #if len(fileName) and os.path.isfile(fileName):
                 #self.showFrame(0)
+
           
     # method to update the data of image
     def updateData(self):
         ## Display the data
+        """
         if self.i == 0: 
             self.on = False
             self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
+        """
         if self.on == True:
             self.img.setImage(self.data[self.i])
 
@@ -780,17 +506,18 @@ class VideoPlayer(QMainWindow):
 
         #print("Min,max", self.img2.quickMinMax())
 
-        if self.on == True:
-            self.on = False
-            self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
-       
-        else:
+        if self.on == False:
             self.on = True
             #self.PosOn = False #turn off the pause screen for selecting neurons
             self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPause))
+        elif self.on == True:
+            self.on = False
+            self.playButton.setIcon(self.style().standardIcon(QStyle.SP_MediaPlay))
+       
+        
 
-            self.updateData()
-        #print(self.on)
+        self.updateData()
+        print("self.On:", self.on)
     
     
 
@@ -1171,6 +898,7 @@ class VideoPlayer(QMainWindow):
 
     def pre_process(self):
         print("Pre-Processed Pressed")
+        print('Video_Name:', settings.myList['video_name'])
         #self.preProcessQ.setGeometry(QRect(100, 100, 400, 200))
         #self.preProcessQ.show()
         if self.preOn == False: 
@@ -1368,6 +1096,10 @@ class VideoPlayer(QMainWindow):
         else: 
             print("No mask was selected")
     
+    def open_training(self):
+        self.td = Training_Dialog(self)
+        self.td.show()
+
     def open_pre_process(self):
         self.pd = Pre_Process_Dialog(self)
         self.pd.show()
@@ -1478,9 +1210,372 @@ class VideoPlayer(QMainWindow):
         
         self.graphWidget.setFixedHeight(len(self.selected_neurons) * 150)
 
+class Training_Dialog(QMainWindow): 
+    def __init__(self, parent):
+        super(Training_Dialog, self).__init__(parent)
+        self.parent = parent
+
+        self.setWindowTitle("SUNS GUI: Training")
+        self.setGeometry(500, 500, 1100, 900) 
+        self.setFixedSize(1100, 900)
+
+    #%% Widgets
+        # creating a widget object
+        widget = QWidget()
+#------------------------Top Horizontal----------------------------------#
+        myFont= QFont()
+        myFont.setBold(True)
+
+        self.trainingLabel = QLabel("Movie Files")
+        self.trainingLabel.setFont(myFont)
+
+        self.GTLabel = QLabel("GT Masks")
+        self.GTLabel.setFont(myFont)
+
+        self.trainFramesLabel = QLabel("Number of Training Frames:")
+        self.trainFrames = QLineEdit('2400')
+        self.trainFrames.setFixedWidth(150)
+
+        #self.minAreaVal.setMaximumWidth(240)
+        #self.trainFrames.setFixedWidth(100)
+
+#------------------------Left Vertical----------------------------------#
+        self.v1 = QPushButton('Upload')
+        self.v1.setEnabled(True)
+        self.v1.clicked.connect(lambda: self.upload_files("v1"))
+        self.v1Label = QLabel('No File')
+
+        self.v2 = QPushButton('Upload')
+        self.v2.setEnabled(True)
+        self.v2.clicked.connect(lambda: self.upload_files("v2"))
+        self.v2Label = QLabel('No File')
+
+        self.v3 = QPushButton('Upload')
+        self.v3.setEnabled(True)
+        self.v3.clicked.connect(lambda: self.upload_files("v3"))
+        self.v3Label = QLabel('No File')
+
+        self.v4 = QPushButton('Upload')
+        self.v4.setEnabled(True)
+        self.v4.clicked.connect(lambda: self.upload_files("v4"))
+        self.v4Label = QLabel('No File')
+        
+        """
+        self.v5 = QPushButton('Upload')
+        self.v5.setEnabled(True)
+        self.v5.clicked.connect(lambda: self.upload_files("v5"))
+        self.v5Label = QLabel('No File')
+
+        self.v6 = QPushButton('Upload')
+        self.v6.setEnabled(True)
+        self.v6.clicked.connect(lambda: self.upload_files("v6"))
+        self.v6Label = QLabel('No File')
+
+        self.v7 = QPushButton('Upload')
+        self.v7.setEnabled(True)
+        self.v7.clicked.connect(lambda: self.upload_files("v7"))
+        self.v7Label = QLabel('No File')
+
+        self.v8 = QPushButton('Upload')
+        self.v8.setEnabled(True)
+        self.v8.clicked.connect(lambda: self.upload_files("v8"))
+        self.v8Label = QLabel('No File')
+
+        self.v9 = QPushButton('Upload')
+        self.v9.setEnabled(True)
+        self.v9.clicked.connect(lambda: self.upload_files("v9"))
+        self.v9Label = QLabel('No File')
+        """
+        #Initialize Variables
+        """self.v5 = self.v5Label = self.v6 = self.v6Label = self.v7 = self.v7Label = None
+        self.v8 = self.v8Label = self.v9 = self.v9Label = None
+        
+        self.btnList = ['self.v5', 'self.v5Label', 'self.v6', 'self.v6Label',
+                        'self.v7', 'self.v7Label', 'self.v8', 'self.v8Label',
+                        'self.v9', 'self.v9Label']
+        self.index = 0"""
+#------------------------Right Vertical----------------------------------#
+        self.GT1 = QPushButton('Upload')
+        self.GT1.setEnabled(False)
+        self.GT1.clicked.connect(lambda: self.upload_files("GT1"))
+        self.GT1Label = QLabel('No File')
+
+        self.GT2 = QPushButton('Upload')
+        self.GT2.setEnabled(False)
+        self.GT2.clicked.connect(lambda: self.upload_files("GT2"))
+        self.GT2Label = QLabel('No File')
+
+        self.GT3 = QPushButton('Upload')
+        self.GT3.setEnabled(False)
+        self.GT3.clicked.connect(lambda: self.upload_files("GT3"))
+        self.GT3Label = QLabel('No File')
+
+        self.GT4 = QPushButton('Upload')
+        self.GT4.setEnabled(False)
+        self.GT4.clicked.connect(lambda: self.upload_files("GT4"))
+        self.GT4Label = QLabel('No File')
+
+        self.GT5 = QPushButton('Upload')
+        self.GT5.setEnabled(False)
+        self.GT5.clicked.connect(lambda: self.upload_files("GT5"))
+        self.GT5Label = QLabel('No File')
+
+        self.GT6 = QPushButton('Upload')
+        self.GT6.setEnabled(False)
+        self.GT6.clicked.connect(lambda: self.upload_files("GT6"))
+        self.GT6Label = QLabel('No File')
+
+        self.GT7 = QPushButton('Upload')
+        self.GT7.setEnabled(False)
+        self.GT7.clicked.connect(lambda: self.upload_files("GT7"))
+        self.GT7Label = QLabel('No File')
+
+        self.GT8 = QPushButton('Upload')
+        self.GT8.setEnabled(False)
+        self.GT8.clicked.connect(lambda: self.upload_files("GT8"))
+        self.GT8Label = QLabel('No File')
+
+        self.GT9 = QPushButton('Upload')
+        self.GT9.setEnabled(False)
+        self.GT9.clicked.connect(lambda: self.upload_files("GT9"))
+        self.GT9Label = QLabel('No File')
 
 
-             
+        self.runTrain = QPushButton('Run Training')
+        self.runTrain.setEnabled(True)
+        #self.preProcess.clicked.connect(self.pre_process)
+        self.runTrain.clicked.connect(self.run_training)  
+
+        self.addVideos = QPushButton('Add Videos')
+        self.addVideos.setEnabled(True)
+        #self.addVideos.clicked.connect(self.add_video_row)
+        self.addVideos.setIcon(self.style().standardIcon(QStyle.SP_ArrowDown))
+
+
+        self.layout = QGridLayout()
+        self.Hlayout1 = QHBoxLayout() 
+        self.Hlayout2 = QHBoxLayout()
+        self.Hlayout3 = QHBoxLayout()
+        self.Hlayout4 = QHBoxLayout()
+        self.Hlayout5 = QHBoxLayout()
+        self.Hlayout6 = QHBoxLayout()
+        self.Hlayout7 = QHBoxLayout()
+        self.Hlayout8 = QHBoxLayout()
+        self.Hlayout9 = QHBoxLayout()
+        self.Hlayout10 = QHBoxLayout()
+        self.HlayoutLast = QHBoxLayout()
+
+
+        self.HlayoutR1 = QHBoxLayout()
+        self.HlayoutR2 = QHBoxLayout()
+        self.HlayoutR3 = QHBoxLayout()
+        self.HlayoutR4 = QHBoxLayout()
+
+        widget.setLayout(self.layout)
+        self.layout.addLayout(self.Hlayout1, 0,0,1,2) #spans two columns
+        self.layout.addLayout(self.Hlayout2, 1,0,1,2)
+        self.layout.addLayout(self.Hlayout3, 2,0,1,2)
+        self.layout.addLayout(self.Hlayout4, 3,0,1,2)
+        self.layout.addLayout(self.Hlayout5, 4,0,1,2)
+        self.layout.addLayout(self.Hlayout6, 5,0,1,2)
+        self.layout.addLayout(self.Hlayout7, 6,0,1,2)
+        self.layout.addLayout(self.Hlayout8, 7,0,1,2)
+        self.layout.addLayout(self.Hlayout9, 8,0,1,2)
+        self.layout.addLayout(self.Hlayout10, 9,0,1,2)
+
+        self.HLayoutList = [self.Hlayout7, self.Hlayout8, self.Hlayout9, self.Hlayout10]
+        self.Hlayout2.addWidget(self.trainingLabel,alignment = (Qt.AlignmentFlag.AlignCenter))
+        self.Hlayout2.addWidget(self.GTLabel,alignment = (Qt.AlignmentFlag.AlignCenter))
+
+        self.Hlayout3.addWidget(self.v1, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout3.addWidget(self.v1Label,alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout3.addWidget(self.GT1,alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout3.addWidget(self.GT1Label,alignment = (Qt.AlignmentFlag.AlignLeft))
+
+        self.Hlayout4.addWidget(self.v2, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout4.addWidget(self.v2Label, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout4.addWidget(self.GT2, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout4.addWidget(self.GT2Label, alignment = (Qt.AlignmentFlag.AlignLeft))
+
+        self.Hlayout5.addWidget(self.v3, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout5.addWidget(self.v3Label, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout5.addWidget(self.GT3, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout5.addWidget(self.GT3Label, alignment = (Qt.AlignmentFlag.AlignLeft))
+        
+        self.Hlayout6.addWidget(self.v4, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout6.addWidget(self.v4Label, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.Hlayout6.addWidget(self.GT4, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.Hlayout6.addWidget(self.GT4Label, alignment = (Qt.AlignmentFlag.AlignLeft))
+
+        self.num_rows = self.layout.rowCount()
+        self.end_row = self.layout.rowCount()
+        self.layout.addLayout(self.HlayoutLast, self.end_row, 0,1,2)
+        #self.layout.addWidget(self.addVideos, self.end_row,0,1,2, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.HlayoutLast.addWidget(self.trainFramesLabel, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.HlayoutLast.addWidget(self.trainFrames, alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.HlayoutLast.addWidget(self.runTrain, alignment = (Qt.AlignmentFlag.AlignRight))
+
+
+        self.setCentralWidget(widget)
+        print("Free GPU Memory:", get_gpu_memory(), " MB")
+
+
+    def run_training(self):
+        #Close the current training/testing loading screen 
+        settings.myList['num_train_per'] = int(self.trainFrames.text())
+        
+        """
+        os.chdir('C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/GUI_files')
+
+        with open("C:/Users/sungg/Shallow-UNet-Neuron-Segmentation_SUNS/demo/GUI_files/demo_train_CNN_params_Exp.py") as d:
+                exec(d.read())
+        """
+        #Need to change directory back?
+        
+
+        # Add Trained Videos to ComboBox
+        for key, value in settings.myVideos.items():
+            if key.startswith('v') == True and key.endswith('Name') == True and value !='':
+                self.parent.combobox.addItems([settings.myVideos['{}'.format(key)]])
+
+        #Set the image as the first video
+        #self.parent.setImage()
+        #DO I ADD UPDATEDATA here? To immediately start playing
+
+
+        #self.parent.combobox.addItems([settings.myVideos['v1Name'], settings.myVideos['v2Name'],
+        #                        settings.myVideos['v3Name'], settings.myVideos['v4Name']])
+        
+        """
+        self.stackViewer = VideoPlayer(self)
+        self.stackViewer.show()
+        self.stackViewer.load_data()
+        self.stackViewer.updateData()
+        """
+    
+    def upload_files(self, button_name):
+        fileName, dummy = QFileDialog.getOpenFileName(self, "Open input file")
+        fileName = str(fileName)
+        print("Filename:", fileName)
+        print("num_train_per:", settings.myList['num_train_per'])
+        if fileName.endswith(".h5"):  #In this case an input video 
+            print("This is an h5 file and will be converted to a numpy array")
+            hf_in = h5py.File(str(fileName), 'r')
+            print("hdf5 loaded")
+            keys1 = list(hf_in.keys())
+            
+            #data = np.array(hf_in[keys1[0]][:]) 
+            data = hf_in[keys1[0]]
+            file_path_components = fileName.split('/')
+            vidName = file_path_components[-1].rsplit('.', 1)
+            print(vidName)
+
+            settings.myVideos['{}'.format(button_name)] = data  #Set data
+            settings.myVideos['{}'.format(button_name)+'Name'] = vidName[0] #Set name
+            settings.myVideos['{}'.format(button_name)+'Loc'] = fileName  #set file path 
+            
+            if button_name =='v1':
+                self.v1Label.setText(vidName[0]+'.'+vidName[1])
+                self.GT1.setEnabled(True)
+            elif button_name == 'v2':
+                self.v2Label.setText(vidName[0]+'.'+vidName[1])
+                self.GT2.setEnabled(True)
+            elif button_name == 'v3':
+                self.v3Label.setText(vidName[0]+'.'+vidName[1])
+                self.GT3.setEnabled(True)
+            elif button_name == 'v4':
+                self.v4Label.setText(vidName[0]+'.'+vidName[1])
+                self.GT4.setEnabled(True)
+
+            print("button_name {}".format(button_name))
+            print(settings.myVideos['v1'].shape)
+            
+        if fileName.endswith(".mat"):  #Mask being loaded
+            try:
+                mask_in = scipy.io.loadmat(fileName)
+            except NotImplementedError:
+                mask_in = mat73.loadmat(fileName)
+            
+            keys = list(mask_in.keys())
+            print(keys)
+
+            for index in range(0,len(keys)): 
+                try: 
+                    mask_test = np.array(mask_in[keys[index]]).transpose((2,1,0))
+                    index = button_name[2]  #Mask index 
+                    print("Index:", index)
+                    print("Corresponding Video shape:", settings.myVideos['v{}'.format(index)].shape)
+                    if mask_test.shape[1:3] == settings.myVideos['v{}'.format(index)].shape[1:3]: 
+                        #Check that mask shape is same as video shape
+                        mask = mask_test
+                        print("Corresponding Mask determined")
+                except: 
+                    continue
+            
+            #mask = np.array(mask_in[keys[0]]).transpose((2,1,0))
+            print('GT mask has been loaded with dim:', mask.shape)
+
+            file_path_components = fileName.split('/')
+            maskName = file_path_components[-1].rsplit('.', 1)
+            print(maskName)
+
+            settings.myVideos['{}'.format(button_name)] = mask  #Set data
+            settings.myVideos['{}'.format(button_name)+'Name'] = maskName[0] #Set name
+            settings.myVideos['{}'.format(button_name)+'Loc'] = fileName
+
+
+            if button_name =='GT1':
+                self.GT1Label.setText(maskName[0])
+            elif button_name == 'GT2':
+                self.GT2Label.setText(maskName[0])
+            elif button_name == 'GT3':
+                self.GT3Label.setText(maskName[0])
+                #self.GT3Label.setText(maskName[0]+'.'+maskName[1])
+            elif button_name == 'GT4':
+                self.GT4Label.setText(maskName[0])
+            print(settings.myVideos)
+        else: 
+            print("Please upload a .h5 file for the movie or a .mat file for the mask")
+            
+
+    def add_video_row(self):
+        print("Adding Video Row")
+        self.end_row += 1
+        
+        globals()[self.btnList[self.index]] = QPushButton('Upload')
+        
+        #self.v5.setEnabled(True)
+        #self.v5.clicked.connect(lambda: self.upload_files("v1"))
+        globals()[self.btnList[self.index+1]] = QLabel('No File')
+        
+        print(self.btnList[self.index])
+        print(self.v5)
+        
+        self.HLayoutList[self.index].addWidget(self.v5, alignment = (Qt.AlignmentFlag.AlignRight))
+        self.HLayoutList[self.index].addWidget(self.v5Label, alignment = (Qt.AlignmentFlag.AlignLeft))
+        #self.HLayoutList[0].addWidget(self.GT5,alignment = (Qt.AlignmentFlag.AlignRight))
+        #self.HLayoutList[0].addWidget(self.GT5Label,alignment = (Qt.AlignmentFlag.AlignLeft))
+        self.index+=2
+        #self.runTrain.hide()
+        #self.addVideos.hide()
+        #self.layout.addWidget(self.runTrain, 7,0,1,2, alignment = (Qt.AlignmentFlag.AlignRight))
+        #self.layout.addWidget(self.addVideos, self.end_row,0,1,2, alignment = (Qt.AlignmentFlag.AlignLeft))
+        #self.layout.show()
+        #self.layout.addLayout(self.Hlayout6, 5,0,1,2)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 class Pre_Process_Dialog(QMainWindow):
     def __init__(self, parent):
         super(Pre_Process_Dialog, self).__init__(parent)
@@ -2385,18 +2480,28 @@ if __name__ == '__main__':
         return memory_free_values
 
     # Create a numpy stack viewer and load an image stack file to display.
+    """
     videoLoader = Main()
     videoLoader.show()
+    """
 
     #-------------------- This needs to go into function that calls the VideoPlayer in the Main class. 
-    """
+    
     stackViewer = VideoPlayer()
-    stackViewer.load_data() #Pops up the file dialog
+    #stackViewer.load_data() #Pops up the file dialog
     stackViewer.preOn = False
-    stackViewer.updateData() #Immediately starts playing
-    """
+    #stackViewer.updateData() #Immediately starts playing
+    
     #-----------------------------------
     
     # Show viewer and run application.
     
     sys.exit(app.exec_())
+
+
+
+
+
+
+
+
