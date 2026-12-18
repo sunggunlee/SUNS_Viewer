@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.h5
+*.hdf5
+*.mat
+*.avi
+*.mp4
+*.tif
+*.tiff
+.env
+build/
+dist/
+*.egg-info/
