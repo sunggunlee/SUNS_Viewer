@@ -13,3 +13,7 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+!suns_resources/YST_excerpt.h5
+!suns_resources/Model_CV3.h5
+!suns_resources/Optimization_Info_3.mat
+!suns_resources/Predictions.npz

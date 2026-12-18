@@ -89,15 +89,19 @@ class SignalPanel(QWidget):
         super().__init__()
         self.values = None
         self.frame = 0
-        self.setMinimumHeight(90)
-        self.setMaximumHeight(155)
+        self.setMinimumHeight(max(124, self.fontMetrics().height() * 5 + 24))
+        self.setMaximumHeight(255)
         self.setCursor(Qt.PointingHandCursor)
         self.setToolTip("Click the trace to jump to a frame")
 
     def mousePressEvent(self, event):
         if self.values is not None:
-            fraction = np.clip((event.x() - 56) / (self.width() - 76), 0, 1)
+            left, right = self.x_limits()
+            fraction = np.clip((event.x() - left) / (right - left), 0, 1)
             self.seek.emit(round(fraction * (len(self.values) - 1)))
+
+    def x_limits(self):
+        return max(66, self.fontMetrics().horizontalAdvance("-999.99") + 18), self.width() - 34
 
     def paintEvent(self, event):
         p = QPainter(self)
@@ -107,23 +111,28 @@ class SignalPanel(QWidget):
             p.drawText(self.rect(), Qt.AlignCenter, "Select a mask layer to inspect a neuron")
             return
         low, high = self.values.min(), self.values.max()
-        xs = np.linspace(56, self.width() - 20, len(self.values))
-        height = self.height() - 40
-        ys = 12 + height * (high - self.values) / max(high - low, 1e-9)
+        left, right = self.x_limits()
+        xs = np.linspace(left, right, len(self.values))
+        metrics = p.fontMetrics()
+        top = max(20, metrics.height())
+        height = self.height() - top - metrics.height() - 17
+        ys = top + height * (high - self.values) / max(high - low, 1e-9)
         for position in (0, .5, 1):
-            y = int(12 + height * position)
+            y = int(top + height * position)
             p.setPen(QColor("#304351"))
-            p.drawLine(56, y, self.width() - 20, y)
+            p.drawLine(left, y, right, y)
             p.setPen(QColor("#afc0cd"))
             tick = high - position * (high - low)
-            p.drawText(6, y + 4, f"{tick:.0f}" if abs(tick) >= 100 else f"{tick:.1f}")
+            tick_label = f"{tick:.0f}" if abs(tick) >= 100 else f"{tick:.3g}"
+            p.drawText(2, y - metrics.height() // 2, left - 12, metrics.height(),
+                       Qt.AlignRight | Qt.AlignVCenter, tick_label)
         for i in np.linspace(0, len(xs) - 1, 6).astype(int):
-            p.drawText(int(xs[i]) - 10, self.height() - 7, str(i + 1))
+            p.drawText(int(xs[i]) - metrics.horizontalAdvance(str(i+1))//2, self.height() - 7, str(i+1))
         p.setRenderHint(QPainter.Antialiasing)
         p.setPen(QPen(QColor("#64dcd3"), 1.2))
         p.drawPolyline(QPolygonF([QPointF(x, y) for x, y in zip(xs, ys)]))
         x = xs[self.frame]
         p.setPen(QPen(QColor("#ffcc59"), 1.5))
-        p.drawLine(QPointF(x, 4), QPointF(x, height + 16))
+        p.drawLine(QPointF(x, top - 6), QPointF(x, top + height + 6))
         p.setBrush(QColor("#ffcc59"))
         p.drawEllipse(QPointF(x, ys[self.frame]), 3.5, 3.5)

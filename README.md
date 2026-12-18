@@ -1,18 +1,22 @@
 # SUNS Viewer
 
-An application for playing calcium imaging movies, viewing saved neuron masks and plotting fluorescence using the [Shallow-UNet Neuron Segmentation Algorithm (SUNS)](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS). Use SUNS separately to preprocess movies and detect neurons.
+A desktop app for playing calcium imaging movies, inspecting neuron masks and exporting fluorescence traces with [SUNS](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS).
+
+https://github.com/user-attachments/assets/64e9e3b2-7879-4b1b-bb2c-862fb89b7652
 
 ## Install and run
 
-From this repository in a Python 3.11 environment, run
+From the repository folder, use a Python 3.11 environment. To create one with Conda and launch the viewer, run
 
 ```sh
+conda create -n suns-viewer python=3.11 pip -y
+conda activate suns-viewer
 python -m pip install .
 suns-viewer
 ```
 
-1. **Open movie** accepts a multipage grayscale TIFF or a SUNS HDF5 file with a `mov` or `network_input` dataset shaped `(frames, x, y)`.
-2. **Load masks** optionally opens a matching SUNS `Output_Masks_<movie stem>.mat` with `Masks` shaped `(cells, x, y)`. Click a cell to plot its mean signal.
-3. Press **Space** to play or pause. Use the arrow keys to step through frames.
+The viewer opens a [16-second YST clip](suns_resources/NOTICE.md) with saved predictions. Press **Space** to play, click a neuron to see its trace and click the trace to seek.
 
-This repository builds an installable Python package. Recordings, trained weights and a desktop installer are separate.
+- **Open movie** adds a grayscale TIFF stack or SUNS HDF5 (`/mov`, frames × x × y) to the session.
+- **Load masks** attaches `Output_Masks_<movie>.mat` to the current movie. Switch overlays under **Masks**.
+- **Detect neurons** runs new predictions using a [separate SUNS environment](DETECTION.md). Playback and saved masks work with the viewer alone.

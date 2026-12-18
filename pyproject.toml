@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "suns-viewer"
-version = "0.1.0"
-description = "Desktop viewer for calcium imaging movies and saved SUNS masks"
+version = "0.3.1"
+description = "Calcium imaging viewer with optional local SUNS neuron detection"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -14,10 +14,16 @@ dependencies = [
   "scipy>=1.10,<2",
   "h5py>=3.7,<4",
   "tifffile>=2021.7.2",
+  "psutil>=5.9",
+  "imageio-ffmpeg>=0.5",
 ]
 
 [project.gui-scripts]
 suns-viewer = "suns_viewer:main"
 
 [tool.setuptools]
-py-modules = ["suns_viewer", "suns_recording", "suns_panels", "suns_examples"]
+py-modules = ["suns_viewer", "suns_recording", "suns_panels", "suns_detection", "suns_worker", "suns_tools"]
+packages = ["suns_resources"]
+
+[tool.setuptools.package-data]
+suns_resources = ["*.h5", "*.npz", "*.mat", "*.md"]
