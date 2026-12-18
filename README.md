@@ -1,6 +1,6 @@
 # SUNS Viewer
 
-A desktop app for playing calcium imaging movies, viewing saved neuron masks and plotting fluorescence. It runs independently of [Dr. Bao’s SUNS](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS). Use SUNS separately to preprocess movies and detect neurons.
+A desktop app for playing calcium imaging movies, viewing saved neuron masks and plotting fluorescence using the [Shallow-UNet Neuron Segmentation Algorithm (SUNS)](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS). Use SUNS separately to preprocess movies and detect neurons.
 
 ## Install and run
 
