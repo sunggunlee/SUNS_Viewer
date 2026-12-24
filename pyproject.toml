@@ -9,7 +9,7 @@ description = "Calcium imaging viewer with optional local SUNS neuron detection"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-  "PyQt5>=5.15,<6",
+  "PyQt5==5.15.11",
   "numpy>=1.23,<2",
   "scipy>=1.10,<2",
   "h5py>=3.7,<4",
