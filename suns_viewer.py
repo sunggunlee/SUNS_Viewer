@@ -518,6 +518,7 @@ class Viewer(QWidget):
 
 
 def main():
+    QApplication.setAttribute(Qt.AA_EnableHighDpiScaling)
     app = QApplication(sys.argv)
     if sys.argv[1:] == ["--check-engine"]:
         from suns_detection import defaults

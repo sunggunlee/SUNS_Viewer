@@ -185,7 +185,7 @@ class DetectionTests(unittest.TestCase):
         savemat(path, values)
         preview = self.directory / "preview.h5"
         with h5py.File(preview, "x") as h:
-            h.create_dataset("network_input", shape=(149, 120, 88))
+            h.create_dataset("network_input", shape=(149, 120, 88), dtype="float32")
         r.import_masks(path, "Detected CV10", preview)
         w.populate_layers("Detected CV10")
         self.assertEqual(len(w.masks), 1)
@@ -212,6 +212,54 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual(self.record.detected_preview.shape, (149, 120, 88))
         np.testing.assert_array_equal(self.record.layers["Detected CV3"], self.w.masks)
         np.testing.assert_array_equal(self.record.detected_activity, self.record.activity)
+
+    def test_setup_is_optional_and_remembers_only_verified_installs(self):
+        import suns_detection as d
+        from PyQt5.QtCore import QSettings
+        settings = QSettings(str(self.directory / "test.ini"), QSettings.IniFormat)
+        settings.setValue("python", "existing")
+        paths = {"python": str(self.directory / "python"), "root": str(self.directory)}
+        for path in (Path(paths["python"]), self.directory / "suns/Network/shallow_unet.py",
+                     *model_files(self.directory)):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        with patch.object(d, "QSettings", return_value=settings), \
+                patch.object(d.QStandardPaths, "writableLocation", return_value="."), \
+                patch.object(d, "setup_python", return_value="python"), \
+                patch.object(d, "install_engine", side_effect=[None, paths]) as install, \
+                patch.object(d.QMessageBox, "question", return_value=d.QMessageBox.Yes):
+            setup = d.Setup(self.w, self.record)
+            install.assert_not_called()
+            setup.install()
+            self.assertEqual(settings.value("python"), "existing")
+            setup.install()
+            self.assertEqual(setup.model.currentData(), 3)
+            setup.close()
+            reopened = d.Setup(self.w, self.record)
+            self.assertEqual(reopened.paths["python"].text(), paths["python"])
+            reopened.paths["root"].clear()
+            reopened.install()
+            self.assertEqual(reopened.paths["root"].text(), paths["root"])
+            self.assertEqual(install.call_count, 2)
+            reopened.close()
+
+    def test_failed_install_preserves_existing_files(self):
+        import suns_detection as d
+        existing = self.directory / "old"
+        existing.touch()
+        with patch.object(d, "execute", side_effect=[True, False, RuntimeError("offline")]):
+            self.assertIsNone(d.install_engine(self.w, "python", self.directory))
+            with self.assertRaisesRegex(RuntimeError, "offline"):
+                d.install_engine(self.w, "python", self.directory)
+        self.assertEqual(list(self.directory.iterdir()), [existing])
+
+    def test_download_rejects_wrong_contents(self):
+        import suns_install
+        from io import BytesIO
+        with patch.object(suns_install, "urlopen", return_value=BytesIO(b"bad download")):
+            with self.assertRaisesRegex(ValueError, "Unexpected file"):
+                suns_install.download(self.directory)
+        self.assertFalse(any(self.directory.iterdir()))
 
     def test_model_choices_and_missing_files(self):
         from suns_detection import Setup

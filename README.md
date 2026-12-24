@@ -1,22 +1,26 @@
 # SUNS Viewer
 
-A desktop app for playing calcium imaging movies, inspecting neuron masks and exporting fluorescence traces with [SUNS](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS).
+Play calcium imaging movies, inspect neuron masks and export fluorescence traces. Use [SUNS](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS) to detect neurons locally.
 
-https://github.com/user-attachments/assets/64e9e3b2-7879-4b1b-bb2c-862fb89b7652
+![Playing a calcium imaging movie, selecting neurons and inspecting fluorescence traces in SUNS Viewer](https://github.com/user-attachments/assets/b68d0ca1-5b77-4e71-8404-0741c9c03c1c)
 
 ## Install and run
 
-From the repository folder, use a Python 3.11 environment. To create one with Conda and launch the viewer, run
+With Git and Conda installed, open a terminal and run these commands. If you use **Code → Download ZIP**, extract it, open a terminal in the folder containing `pyproject.toml` and skip the first two lines.
 
 ```sh
+git clone https://github.com/sunggunlee/SUNS_Viewer.git
+cd SUNS_Viewer
 conda create -n suns-viewer python=3.11 pip -y
 conda activate suns-viewer
 python -m pip install .
 suns-viewer
 ```
 
-The viewer opens a [16-second YST clip](suns_resources/NOTICE.md) with saved predictions. Press **Space** to play, click a neuron to see its trace and click the trace to seek.
+The viewer opens a [16-second demo calcium imaging movie](GUIDE.md#demo-source) with **saved neuron predictions** already overlaid. Press **Space** to play, click a neuron to see its trace and click the trace to jump to a frame. To launch again, run `conda activate suns-viewer` and `suns-viewer`.
 
-- **Open movie** adds a grayscale TIFF stack or SUNS HDF5 (`/mov`, frames × x × y) to the session.
-- **Load masks** attaches `Output_Masks_<movie>.mat` to the current movie. Switch overlays under **Masks**.
-- **Detect neurons** runs new predictions using a [separate SUNS environment](DETECTION.md). Playback and saved masks work with the viewer alone.
+## Use your own movie
+
+Choose **Open movie** for a grayscale TIFF stack or SUNS HDF5 file. Use **Load masks** for saved results. To make new predictions, choose **Detect neurons → Install SUNS** once. Pretrained models are available.
+
+[User guide](GUIDE.md) · [Detect neurons in a new movie](GUIDE.md#detect-neurons-in-a-new-movie)

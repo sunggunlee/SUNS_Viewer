@@ -53,6 +53,56 @@ def validate(record, options):
         raise ValueError("Insufficient space for the temporary filtered movie.")
 
 
+def setup_python(parent):
+    """Use the viewer's Python for venv creation, never the frozen executable."""
+    if not getattr(sys, "frozen", False) and sys.version_info[:2] == (3, 11):
+        exe = Path(sys.executable)
+        return str(exe.with_name("python.exe") if os.name == "nt" else exe)
+    if os.name == "nt":
+        import winreg
+        key = r"Software\Python\PythonCore\3.11\InstallPath"
+        for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                exe = Path(winreg.QueryValue(hive, key)) / "python.exe"
+                if exe.is_file():
+                    return str(exe)
+            except OSError:
+                pass
+    return QFileDialog.getOpenFileName(parent, "Select 64-bit Python 3.11 to create the SUNS environment")[0]
+
+
+def install_engine(parent, python, base):
+    """Keep a new environment only after both pretrained models pass inference."""
+    from suns_install import PACKAGES
+    base.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(base).free < 4 * 1024**3:
+        raise RuntimeError("Free at least 4 GB for the SUNS installation.")
+    folder = Path(tempfile.mkdtemp(prefix="cpu-", dir=base))
+    src = folder / "SUNS"
+    exe = folder / ("env/Scripts/python.exe" if os.name == "nt" else "env/bin/python")
+    script = Path(__file__).with_name("suns_install.py")
+    stages = [
+        ("Creating a separate Python environment", python,
+         [script, "create", folder / "env"]),
+        ("Downloading SUNS and the CV10 model", exe, [script, "download", src]),
+        ("Installing CPU packages (this can take several minutes)", exe,
+         ["-m", "pip", "--isolated", "--disable-pip-version-check", "install",
+          "--only-binary=:all:", "--no-input", "--no-cache-dir", "--no-compile", "--progress-bar", "off", *PACKAGES]),
+        ("Checking CV3 and CV10 predictions", exe, [script, "check", src]),
+    ]
+    ready = False
+    try:
+        for i, (label, interpreter, args) in enumerate(stages, 1):
+            if not execute(parent, {"python": str(interpreter)}, folder,
+                           f"Install SUNS  ·  {i} of {len(stages)}", command=args, message=label):
+                return None
+        ready = True
+        return {"root": str(src), "python": str(exe)}
+    finally:
+        if not ready:
+            shutil.rmtree(folder, ignore_errors=True)
+
+
 class Setup(QDialog):
     def __init__(self, parent, record):
         super().__init__(parent)
@@ -68,12 +118,11 @@ class Setup(QDialog):
         layout.setHorizontalSpacing(20)
         layout.setVerticalSpacing(10)
         layout.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
-        intro = QLabel("Choose a model for this motion-corrected, single-plane movie. "
-                       "Detection runs locally on the CPU.")
+        intro = QLabel("Use a motion-corrected, single-plane movie. Detection runs locally on the CPU.")
         intro.setWordWrap(True)
         layout.addRow(intro)
         self.model = QComboBox()
-        self.model.addItem("CV10  ·  SUNS pretrained", 10)
+        self.model.addItem("CV10  ·  Recommended for new movies", 10)
         self.model.setToolTip("Weights describe what the network learned. Each model uses matching detection parameters.")
         layout.addRow("Model", self.model)
         self.hz = QDoubleSpinBox()
@@ -118,13 +167,28 @@ class Setup(QDialog):
         self.custom.extend([label, self.model_pixel])
         layout.addRow(label, self.model_pixel)
         self.model.currentIndexChanged.connect(self.update_fields)
-        heading = QLabel("Detection setup  ·  Paths are remembered after the first run")
+        heading = QLabel("Detection setup")
         heading.setObjectName("hint")
-        layout.addRow(heading)
+        self.managed = {k: str(self.settings.value("managed/" + k, "")) for k in ("root", "python")}
+        root = Path(self.managed["root"])
+        if not all(p.is_file() for p in (Path(self.managed["python"]), root / "suns/Network/shallow_unet.py",
+                                         *model_files(root))):
+            self.managed = {}
+        self.install_button = QPushButton("Use installed SUNS" if self.managed else "Install SUNS…")
+        self.install_button.clicked.connect(self.install)
+        bar = QHBoxLayout()
+        bar.addWidget(heading)
+        bar.addStretch()
+        bar.addWidget(self.install_button)
+        layout.addRow(bar)
         for key, title in [("root", "SUNS repository"), ("python", "SUNS Python executable"), ("results", "Save results in")]:
-            value = self.settings.value(key, defaults()[key])
+            guess = defaults()[key]
+            if key != "results" and not Path(guess).exists():
+                guess = ""
+            value = self.settings.value(key, guess)
             field = self.paths[key] = QLineEdit(str(value))
             field.setCursorPosition(0)
+            field.setPlaceholderText("Install SUNS or browse for an existing setup")
             browse = QPushButton("Browse…")
             browse.clicked.connect(lambda _, k=key: self.choose(k))
             row = QHBoxLayout()
@@ -133,17 +197,62 @@ class Setup(QDialog):
             layout.addRow(title, row)
         self.paths["root"].textChanged.connect(self.refresh_models)
         self.refresh_models()
-        note = QLabel("Choose the Python executable in your SUNS environment. The viewer and the saved demo "
-                      "work without these paths. The 10 Hz filter is resampled for other rates.")
-        note.setWordWrap(True)
-        layout.addRow(note)
+        self.hint = QLabel("Select the installed copy or browse for a different SUNS environment." if self.managed
+                           else "Install SUNS to fill in both paths, or browse for an existing SUNS folder and its Python executable.")
+        self.hint.setWordWrap(True)
+        layout.addRow(self.hint)
         buttons = QDialogButtonBox(QDialogButtonBox.Cancel | QDialogButtonBox.Ok)
         run = buttons.button(QDialogButtonBox.Ok)
         run.setText("Run SUNS")
+        run.setDefault(True)
         run.setObjectName("primary")
         buttons.accepted.connect(self.confirm)
         buttons.rejected.connect(self.reject)
         layout.addRow(buttons)
+
+    def install(self):
+        if self.managed:
+            self.use_installed()
+            return
+        base = Path(QStandardPaths.writableLocation(QStandardPaths.GenericDataLocation)) / "SUNS Viewer"
+        # TensorFlow wheels contain deeply nested headers on Windows.
+        if os.name == "nt" and len(str(base)) > 64:
+            choice = QFileDialog.getExistingDirectory(self, "Choose a short local folder for SUNS (64 characters or fewer)")
+            if not choice:
+                return
+            base = Path(choice)
+            if len(str(base)) > 64:
+                QMessageBox.warning(self, "SUNS setup", "Choose a shorter path for the TensorFlow files.")
+                return
+        if QMessageBox.question(
+                self, "Install SUNS for this account?",
+                "Download SUNS from Bao et al. on GitHub and CPU packages from PyPI? "
+                "Allow 4 GB of free space. The viewer will test CV3 and CV10, then select "
+                "the new installation. Existing environments stay in place.\n\n" + str(base),
+                QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) != QMessageBox.Yes:
+            return
+        try:
+            python = setup_python(self)
+            if not python:
+                return
+            paths = install_engine(self, python, base)
+            if not paths:
+                return
+        except Exception as exc:
+            QMessageBox.warning(self, "SUNS installation failed", str(exc))
+            return
+        self.managed = paths
+        self.install_button.setText("Use installed SUNS")
+        for key, path in paths.items():
+            self.settings.setValue("managed/" + key, path)
+        self.use_installed()
+
+    def use_installed(self):
+        for key, path in self.managed.items():
+            self.paths[key].setText(path)
+            self.paths[key].setCursorPosition(0)
+            self.settings.setValue(key, path)
+        self.hint.setText("SUNS is ready. Confirm your model, acquisition settings and results folder, then click Run SUNS.")
 
     def refresh_models(self):
         root = Path(self.paths["root"].text())
@@ -165,7 +274,7 @@ class Setup(QDialog):
         for w in self.custom:
             w.setVisible(custom)
         available = self.screen().availableGeometry()
-        self.resize(self.width(), min(735 if custom else 575, available.height() - 56))
+        self.resize(self.width(), min(625 if custom else 505, available.height() - 56))
 
     def choose(self, key):
         field = self.paths[key]
@@ -184,7 +293,7 @@ class Setup(QDialog):
         if self.model.currentData() == -1:
             required += ["weights", "params"]
         if any(not self.paths[key].text().strip() for key in required):
-            QMessageBox.warning(self, "SUNS setup", "Choose the required setup and model paths.")
+            QMessageBox.warning(self, "SUNS setup", "Install SUNS or choose an existing setup, then check the model and results paths.")
             return
         paths = {k: str(Path(self.paths[k].text().strip()).expanduser().resolve()) for k in required}
         if "weights" in paths:
@@ -230,9 +339,9 @@ def run_detection(parent, record, options):
             output.rmdir()
 
 
-def execute(parent, options, config, title):
+def execute(parent, options, config, title, command=None, message=None):
     process = QProcess(parent)
-    process.setWorkingDirectory(str(config.parent))
+    process.setWorkingDirectory(str(config if command else config.parent))
     process.setProcessChannelMode(QProcess.MergedChannels)
     env = QProcessEnvironment.systemEnvironment()
     prefix = Path(options["python"]).parent
@@ -241,12 +350,14 @@ def execute(parent, options, config, title):
         env.insert("PATH", os.pathsep.join(map(str, locations)) + os.pathsep + env.value("PATH"))
     for key, value in {"CUDA_VISIBLE_DEVICES": "-1", "TF_CPP_MIN_LOG_LEVEL": "2",
                        "NUMBA_NUM_THREADS": "3", "OPENBLAS_NUM_THREADS": "1",
-                       "OMP_NUM_THREADS": "2", "KERAS_BACKEND": "tensorflow"}.items():
+                       "TF_ENABLE_ONEDNN_OPTS": "0", "TF_NUM_INTRAOP_THREADS": "4",
+                       "TF_NUM_INTEROP_THREADS": "1", "OMP_NUM_THREADS": "2", "KERAS_BACKEND": "tensorflow"}.items():
         env.insert(key, value)
     if not env.contains("NUMBA_CACHE_DIR"):
         env.insert("NUMBA_CACHE_DIR", str(Path(tempfile.gettempdir()) / "suns-viewer-numba"))
     process.setProcessEnvironment(env)
-    dialog = QProgressDialog("Starting SUNS. The first run may take a few minutes.", "Cancel", 0, 101, parent)
+    dialog = QProgressDialog(message or "Starting SUNS. The first run may take a few minutes.",
+                             "Cancel", 0, 0 if command else 101, parent)
     dialog.setWindowModality(Qt.WindowModal)
     dialog.setWindowTitle(title)
     dialog.setMinimumWidth(460)
@@ -259,10 +370,13 @@ def execute(parent, options, config, title):
         while process.canReadLine():
             line = bytes(process.readLine()).decode("utf-8", "replace").strip()
             if line.startswith("SUNS_PROGRESS "):
-                percent, message = json.loads(line.split(" ", 1)[1])
-                dialog.setLabelText(message)
+                percent, status = json.loads(line.split(" ", 1)[1])
+                dialog.setLabelText(status)
                 dialog.setValue(percent)
             else:
+                if message and line.startswith(("Getting SUNS", "Collecting ", "Installing collected")):
+                    detail = "Unpacking packages…" if line.startswith("Installing") else line.split(" (from ")[0][:58]
+                    dialog.setLabelText(message + "\n" + detail)
                 log.append(line)
 
     process.readyReadStandardOutput.connect(read)
@@ -281,7 +395,8 @@ def execute(parent, options, config, title):
             if not dll_dir(None):
                 raise ctypes.WinError(ctypes.get_last_error())
         try:
-            process.start(options["python"], ["-I", "-B", "-u", str(worker), str(config)])
+            args = command or [worker, config]
+            process.start(options["python"], ["-I", "-B", "-u", *map(str, args)])
         finally:
             if frozen_windows:
                 dll_dir(sys._MEIPASS)
@@ -294,6 +409,8 @@ def execute(parent, options, config, title):
             return False
         if not result or process.exitCode() or process.exitStatus() != QProcess.NormalExit:
             info = "\n".join(log[-12:]) or process.errorString()
+            if command:
+                raise RuntimeError(f"{message} failed. Check internet access and 64-bit Python 3.11.\n{info[-1200:]}")
             raise RuntimeError("SUNS did not finish. Check the selected environment.\n" + info)
         return True
     finally:
