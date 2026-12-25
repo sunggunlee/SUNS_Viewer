@@ -6,7 +6,12 @@ After [installation](README.md#install-and-run), open **SUNS Viewer** from the W
 
 1. Press **Space** to play or pause. The left panel shows the original recording. The right shows the filtered signal SUNS used to find neurons. Use **←** and **→** to step through frames.
 2. Click a teal outline to select a neuron. Its outline turns yellow. Pink marks activity detected by SUNS. Each outline surrounds a **mask**, the pixels assigned to a neuron.
-3. The graph below shows how the selected neuron's fluorescence changes over time. Click the graph to jump to that frame. **Save trace** exports a CSV. Choose **Mean** for average pixel intensity or **ΔF/F** for change relative to a baseline (the 20th percentile of the trace).
+3. The graph follows the selected neuron over time. Click it to jump to a frame. **Save trace** exports the displayed values as a CSV.
+
+Your trace selection affects the graph and CSV. It has no effect on neuron detection.
+
+- **Mean** shows the average brightness inside the mask in each frame.
+- **ΔF/F** shows the change from the cell’s baseline. A value of 0.25 means 25% brighter. The viewer estimates the cell’s resting brightness using the 20th percentile of its mean trace. About 20% of frames fall below this fixed baseline.
 
 Under **Masks**, **SUNS CV3 prediction** shows 14 candidate neurons found in this clip. CV3 is the name of the pretrained model used for the demo. **Manual reference** shows 79 cells marked by people across the full five-minute recording. The two counts cover different time spans, so comparing them won't tell you how accurate the model is.
 
@@ -17,22 +22,35 @@ Choose **Open movie** and select a grayscale TIFF stack (one frame per page) or 
 - **Already have masks?** Select the movie, click **Load masks** and choose its `Output_Masks_<movie>.mat` file. Switch overlays under **Masks**. Check that the outlines line up with the cells.
 - **Need masks?** Follow the steps below. The viewer adds the results automatically.
 
-The viewer includes one demo. The movie dropdown also lists full YST recordings found locally and movies you open. It keeps each movie and its masks together for this session. After restarting, reopen the movie and load its saved masks.
+Each movie you open appears in the dropdown alongside the demo. Switching movies brings back the masks for that movie. After restarting the viewer, reopen your movie and load its saved masks.
 
 ## Detect neurons in a new movie
 
-1. **Check for motion.** If the field shifts, try **Tools → Motion correction** and inspect the corrected movie before continuing.
-2. **Set up SUNS once.** Click **Detect neurons → Install SUNS**. With [64-bit Python 3.11](https://www.python.org/downloads/release/python-3119/), internet access and 4 GB free, the viewer downloads the detection code and model, creates a separate environment and fills in both paths. If you already use [Bao's SUNS](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS), you can instead select the folder containing `suns/` and that environment's Python executable.
-3. **Choose a model.** Start with [**CV10**](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS#no-training-data) for a new recording. **CV3** comes with the viewer and can also run on your movie. Both are pretrained. You can reuse them across movies without training. For your own model, choose **Custom** and supply matching weights, parameters and training pixel size.
-4. **Confirm the recording settings.** Enter your microscope's acquisition rate (frames per second) and pixel size (µm per pixel). Check any suggested values. SUNS uses them to adjust the temporal filter and expected cell size. Changing playback speed only affects viewing.
-5. **Choose a results folder** under **Save results in** and click **Run SUNS**. SUNS filters the signal, normalizes pixel noise, predicts active pixels and combines regions across frames into masks.
-6. **Review the outlines.** Check for missed cells, merged neighbors and motion artifacts before using the results. **Show results** opens the folder with the masks and activity times (`.mat`) and run settings (`run.json`). The filtered preview is temporary.
+To create new masks, the viewer runs **SUNS** with a pretrained model. You can explore the demo and load saved masks without SUNS.
+
+**Check for motion before detection.** Press **Space** to play your movie. If cells brighten and fade but stay in place, skip motion correction. If the whole image shifts, choose **Tools → Motion correction**. Check that cells stay in place in the corrected copy.
+
+### Set up SUNS once
+
+Click **Detect neurons**. If SUNS is already set up, go straight to model selection.
+
+- **Need SUNS?** Click **Install SUNS**. You’ll need [64-bit Python 3.11](https://www.python.org/downloads/release/python-3119/), internet access and 4 GB free. The viewer sets up a separate Python environment, downloads SUNS and CV10, then fills in both paths. CV3 comes with the viewer. Both models need SUNS to run.
+- **Already installed [SUNS](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS) separately?** Under **SUNS repository**, select the folder containing `suns/`. Under **SUNS Python executable**, select the Python interpreter from that environment.
+
+### Run detection on each movie
+
+1. In **Detect neurons**, choose a model. Start with [**CV10**](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS#no-training-data) for a new recording. **CV3** produced the demo masks and can also run on your movie. No training is required.
+2. Confirm **Acquisition rate** (frames per second) and **Pixel size** (µm per pixel) against your microscope settings. Playback speed is independent.
+3. Choose a folder under **Save results in** and click **Run SUNS**. SUNS filters the movie, normalizes pixel noise and uses the model to find active pixels. It combines detections across frames into neuron masks.
+4. Review the outlines that appear on the movie. Check for missed cells and merged neighbors. **Show results** opens the folder with masks and activity times (`.mat`) and run settings (`run.json`).
+
+**Have another SUNS model?** Choose **Custom SUNS weights and parameters** and supply compatible weights (`.h5`), matching parameters (`.mat`) and the training pixel size. To train a new model, use [Bao’s training scripts](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS#demo) outside the viewer.
 
 ## Tools
 
 | Tool | When to use it |
 | --- | --- |
-| Motion correction | Align simple shifts to the first frame and save a new HDF5 movie. |
+| Motion correction | Shift each frame horizontally and vertically to align it with the first frame. Saves and opens a new HDF5 movie. |
 | Edit masks | Add, split, merge or delete regions. Save your edits as a new MAT file. |
 | Compare masks | Compare two sets of outlines from the same field and time span. |
 | Process a batch | Run several movies with the same model, frame rate and pixel size. |

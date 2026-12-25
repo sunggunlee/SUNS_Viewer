@@ -46,6 +46,8 @@ The viewer opens a [16-second calcium imaging movie](GUIDE.md#demo-source) with 
 
 Choose **Open movie** for a grayscale TIFF stack or SUNS HDF5 file. Use **Load masks** for saved results.
 
-For [new predictions](GUIDE.md#detect-neurons-in-a-new-movie), choose **Detect neurons → Install SUNS** once. This optional step requires **64-bit Python 3.11**, internet access and 4 GB of free space. Conda is optional. You can also select an existing SUNS environment.
+To [detect neurons in a new movie](GUIDE.md#detect-neurons-in-a-new-movie), set up SUNS once. Choose **Detect neurons → Install SUNS** (64-bit Python 3.11, internet access and 4 GB free) or select an existing SUNS environment.
+
+Choose a pretrained model (**CV10** or **CV3**), confirm your recording settings and click **Run SUNS**. No training is required.
 
 [User guide](GUIDE.md)
