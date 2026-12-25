@@ -23,7 +23,7 @@ if (-not $ReuseApp) {
 if (-not (Test-Path -LiteralPath "$folder\SUNS Viewer.exe")) {throw 'Missing Windows viewer'}
 Copy-Item -Path "$source\GUIDE.md","$source\README.md" -Destination $folder
 $archive = Join-Path $Build "viewer.zip"
-$setup = Join-Path $Output "SUNS-Viewer-0.4.1-Setup.exe"
+$setup = Join-Path $Output "SUNS-Viewer-0.4.2-Setup.exe"
 @'
 from zipfile import ZipFile,ZIP_DEFLATED
 from pathlib import Path

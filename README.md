@@ -6,7 +6,7 @@ Play calcium imaging movies, inspect neuron masks and export fluorescence traces
 
 ## Install and run
 
-**[Download SUNS Viewer for Windows x64](https://github.com/sunggunlee/SUNS_Viewer/releases/download/v0.4.1/SUNS-Viewer-0.4.1-Setup.exe)** · [Release notes](https://github.com/sunggunlee/SUNS_Viewer/releases/tag/v0.4.1)
+**[Download SUNS Viewer for Windows x64](https://github.com/sunggunlee/SUNS_Viewer/releases/download/v0.4.2/SUNS-Viewer-0.4.2-Setup.exe)** · [Release notes](https://github.com/sunggunlee/SUNS_Viewer/releases/tag/v0.4.2)
 
 Run the installer, then open **SUNS Viewer** from the Start menu. The viewer works without Python or Conda. The installer is unsigned.
 

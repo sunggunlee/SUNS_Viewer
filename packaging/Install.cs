@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 class Install {
     const string Product = "SUNS Viewer";
-    const string Version = "0.4.1";
+    const string Version = "0.4.2";
 
     [STAThread]
     static int Main(string[] args) {
@@ -16,8 +16,7 @@ class Install {
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "Programs", Product, Version);
             if (!extract && MessageBox.Show("Install " + Product + " " + Version +
-                " for this account and add a Start menu shortcut?\n\n" + destination +
-                "\n\nThe viewer includes a real example. To detect neurons, install SUNS from the viewer using Python 3.11 or select an existing setup.",
+                " for this account and add a Start menu shortcut?\n\n" + destination,
                 Product, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK)
                 return 0;
             if (Directory.Exists(destination))
