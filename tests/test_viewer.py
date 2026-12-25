@@ -1,5 +1,6 @@
 """Run with python -m unittest -v. The real-data checks skip without the local demo."""
 import os
+import sys
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from pathlib import Path
@@ -14,6 +15,8 @@ from scipy.io import savemat
 from PyQt5.QtCore import QPoint, Qt
 from PyQt5.QtTest import QTest
 from PyQt5.QtWidgets import QApplication
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from suns_recording import DATA, SUPPORT, CHECKS, Recording, digest
 from suns_detection import defaults, run_detection, validate
@@ -134,6 +137,19 @@ class DetectionTests(unittest.TestCase):
         self.addCleanup(self.w.close)
         self.record = self.w.record
         self.options = dict(defaults(), cv=10, hz=10, pixel=0.785, results=str(self.directory))
+
+    def test_first_launch_only_lists_available_movies(self):
+        from suns_resources import EXAMPLE
+        self.assertEqual(self.w.movies.count(), 1)
+        self.assertEqual(Path(self.w.movies.currentData()), EXAMPLE)
+        with patch("suns_viewer.DATA", self.directory):
+            local = self.directory / "YST_part11.h5"
+            local.touch()
+            viewer = Viewer()
+            self.addCleanup(viewer.close)
+            self.assertEqual(viewer.movies.count(), 2)
+            self.assertEqual(Path(viewer.movies.currentData()), EXAMPLE)
+            self.assertEqual(Path(viewer.movies.itemData(1)), local)
 
     def test_demo_and_csv(self):
         w = self.w

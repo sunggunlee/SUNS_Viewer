@@ -14,16 +14,16 @@ $folder = Join-Path $Build 'win-dist\SUNS Viewer'
 if (-not $ReuseApp) {
     $opts = @()
     foreach ($file in @('suns_worker.py','suns_recording.py','suns_install.py')) {
-        $opts += "--add-data=$source\$file" + ":."
+        $opts += "--add-data=$source\src\$file" + ":."
     }
-    $opts += "--add-data=$source\suns_resources:suns_resources"
-    & $Python -m PyInstaller --onedir --windowed --name "SUNS Viewer" --noupx --specpath $Build --workpath "$Build\pyi" --distpath "$Build\win-dist" --collect-binaries imageio_ffmpeg --collect-data imageio_ffmpeg @opts "$source\suns_viewer.py"
+    $opts += "--add-data=$source\src\suns_resources:suns_resources"
+    & $Python -m PyInstaller --onedir --windowed --name "SUNS Viewer" --noupx --specpath $Build --workpath "$Build\pyi" --distpath "$Build\win-dist" --collect-binaries imageio_ffmpeg --collect-data imageio_ffmpeg @opts "$source\src\suns_viewer.py"
     if ($LASTEXITCODE -ne 0) {throw 'Viewer build failed'}
 }
 if (-not (Test-Path -LiteralPath "$folder\SUNS Viewer.exe")) {throw 'Missing Windows viewer'}
 Copy-Item -Path "$source\GUIDE.md","$source\README.md" -Destination $folder
 $archive = Join-Path $Build "viewer.zip"
-$setup = Join-Path $Output "SUNS-Viewer-0.4.0-Setup.exe"
+$setup = Join-Path $Output "SUNS-Viewer-0.4.1-Setup.exe"
 @'
 from zipfile import ZipFile,ZIP_DEFLATED
 from pathlib import Path

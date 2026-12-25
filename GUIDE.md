@@ -17,12 +17,12 @@ Choose **Open movie** and select a grayscale TIFF stack (one frame per page) or 
 - **Already have masks?** Select the movie, click **Load masks** and choose its `Output_Masks_<movie>.mat` file. Switch overlays under **Masks**. Check that the outlines line up with the cells.
 - **Need masks?** Follow the steps below. The viewer adds the results automatically.
 
-The movie dropdown keeps each movie and its masks together for this session. After restarting, reopen the movie and load its saved masks.
+The viewer includes one demo. The movie dropdown also lists full YST recordings found locally and movies you open. It keeps each movie and its masks together for this session. After restarting, reopen the movie and load its saved masks.
 
 ## Detect neurons in a new movie
 
 1. **Check for motion.** If the field shifts, try **Tools → Motion correction** and inspect the corrected movie before continuing.
-2. **Set up SUNS once.** Click **Detect neurons → Install SUNS**. With 64-bit Python 3.11, internet access and 4 GB free, the viewer downloads the detection code and model, creates a separate environment and fills in both paths. If you already use [Bao's SUNS](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS), you can instead select the folder containing `suns/` and that environment's Python executable.
+2. **Set up SUNS once.** Click **Detect neurons → Install SUNS**. With [64-bit Python 3.11](https://www.python.org/downloads/release/python-3119/), internet access and 4 GB free, the viewer downloads the detection code and model, creates a separate environment and fills in both paths. If you already use [Bao's SUNS](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS), you can instead select the folder containing `suns/` and that environment's Python executable.
 3. **Choose a model.** Start with [**CV10**](https://github.com/YijunBao/Shallow-UNet-Neuron-Segmentation_SUNS#no-training-data) for a new recording. **CV3** comes with the viewer and can also run on your movie. Both are pretrained. You can reuse them across movies without training. For your own model, choose **Custom** and supply matching weights, parameters and training pixel size.
 4. **Confirm the recording settings.** Enter your microscope's acquisition rate (frames per second) and pixel size (µm per pixel). Check any suggested values. SUNS uses them to adjust the temporal filter and expected cell size. Changing playback speed only affects viewing.
 5. **Choose a results folder** under **Save results in** and click **Run SUNS**. SUNS filters the signal, normalizes pixel noise, predicts active pixels and combines regions across frames into masks.

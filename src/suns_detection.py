@@ -12,13 +12,14 @@ from PyQt5.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBo
                              QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
                              QProgressDialog, QPushButton)
 
+from suns_resources import SUPPORT_PARENT
 from suns_worker import model_files, model_name
 
 
 def defaults():
     home = Path.home()
     name = "Shallow-UNet-Neuron-Segmentation_SUNS"
-    bases = [home / name, Path(__file__).resolve().parent.parent / name]
+    bases = [home / name, SUPPORT_PARENT / name]
     root = next((p for p in bases if (p / "suns").is_dir()), bases[0])
     exe = "python.exe" if os.name == "nt" else "bin/python"
     candidates = [home / base / "envs/suns" / exe for base in ("anaconda3", "miniconda3", ".conda")]

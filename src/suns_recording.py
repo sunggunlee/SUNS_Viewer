@@ -10,11 +10,11 @@ import numpy as np
 import tifffile
 from scipy.io import loadmat
 
-from suns_resources import CHECKS, EXAMPLE, EXAMPLE_HASH, RESOURCES, PREDICTIONS_HASH
+from suns_resources import CHECKS, EXAMPLE, EXAMPLE_HASH, RESOURCES, PREDICTIONS_HASH, SUPPORT_PARENT
 
 HOME = Path.home()
 DATA = Path(os.getenv("SUNS_DATA", HOME / "Shallow-UNet-Neuron-Segmentation_SUNS/demo/data"))
-SUPPORT = Path(os.getenv("SUNS_SUPPORT", Path(__file__).resolve().parent.parent))
+SUPPORT = Path(os.getenv("SUNS_SUPPORT", SUPPORT_PARENT))
 
 
 def digest(path):

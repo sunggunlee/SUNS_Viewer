@@ -2,6 +2,9 @@
 from pathlib import Path
 
 RESOURCES = Path(__file__).resolve().parent
+# Resolve optional sibling installations from the checkout, even with a src layout.
+_MODULES = RESOURCES.parent
+SUPPORT_PARENT = _MODULES.parent.parent if _MODULES.name == "src" else _MODULES.parent
 EXAMPLE = RESOURCES / "YST_excerpt.h5"
 EXAMPLE_HASH = "1cee45d84d33ba354d2853064b575b552222a95890d9eba39fb3cb8770613786"
 PREDICTIONS_HASH = "6798f32ca9d1fa28232ab094fb32a6083daba54ecf2bac346a45c730f39f5071"

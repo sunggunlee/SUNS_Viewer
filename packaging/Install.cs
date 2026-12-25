@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 class Install {
     const string Product = "SUNS Viewer";
-    const string Version = "0.4.0";
+    const string Version = "0.4.1";
 
     [STAThread]
     static int Main(string[] args) {
