@@ -2,7 +2,7 @@
 
 ## Explore the demo
 
-Launch `suns-viewer` after [installation](README.md#install-and-run). The demo opens with the results of a previous detection run. You can explore it immediately.
+After [installation](README.md#install-and-run), open **SUNS Viewer** from the Windows Start menu or run `suns-viewer` in your Python environment. The demo opens with the results of a previous detection run. You can explore it immediately.
 
 1. Press **Space** to play or pause. The left panel shows the original recording. The right shows the filtered signal SUNS used to find neurons. Use **←** and **→** to step through frames.
 2. Click a teal outline to select a neuron. Its outline turns yellow. Pink marks activity detected by SUNS. Each outline surrounds a **mask**, the pixels assigned to a neuron.
